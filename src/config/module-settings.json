@@ -1,4 +1,6 @@
 {
+  "switchback-fork": {},
+  "spillway-bowl": {},
   "chute": {
     "length": 0.6,
     "grade": 0.12,
@@ -13,16 +15,16 @@
     "courseGrade": 0.12
   },
   "staircase": {
-    "stepCount": 10,
-    "tread": 0.2,
+    "stepCount": 6,
+    "tread": 0.48,
     "riseHeight": 0.048,
     "width": 0.5
   },
   "whoops": {
-    "amplitude": 0.016,
-    "wavelength": 0.4,
-    "length": 2.4,
-    "grade": 0.12,
+    "amplitude": -0.012,
+    "wavelength": 1.65,
+    "length": 3.3,
+    "grade": 0.065,
     "width": 0.5
   }
 }

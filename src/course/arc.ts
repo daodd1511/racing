@@ -3,280 +3,57 @@ import { createSeededRandom, deriveRaceSeed } from "../race/random";
 import { COURSE_MODULES, courseModulesByRole } from "./courseModules";
 import type { ArcSlot } from "./types";
 
-const ARC_SLOTS = [
-  { slotIndex: 0, kind: "start", column: 0, row: 0, direction: "right" },
-  {
-    slotIndex: 1,
-    kind: "module",
-    role: "accel",
-    fixedModuleId: "chute",
-    column: 1,
-    row: 0,
-    direction: "right",
-  },
-  {
-    slotIndex: 2,
-    kind: "module",
-    role: "scatter",
-    fixedModuleId: "pin-field",
-    column: 2,
-    row: 0,
-    direction: "right",
-  },
-  {
-    slotIndex: 3,
-    kind: "module",
-    role: "accel",
-    fixedModuleId: "chute",
-    column: 3,
-    row: 0,
-    direction: "right",
-  },
-  {
-    slotIndex: 4,
-    kind: "module",
-    role: "sort",
-    fixedModuleId: "staircase",
-    column: 4,
-    row: 0,
-    direction: "right",
-  },
-  {
-    slotIndex: 5,
-    kind: "module",
-    role: "accel",
-    fixedModuleId: "chute",
-    column: 5,
-    row: 0,
-    direction: "right",
-  },
-  {
-    slotIndex: 6,
-    kind: "module",
-    role: "shuffle",
-    fixedModuleId: "whoops",
-    column: 6,
-    row: 0,
-    direction: "right",
-  },
-  {
-    slotIndex: 7,
-    kind: "module",
-    role: "accel",
-    fixedModuleId: "chute",
-    column: 7,
-    row: 0,
-    direction: "right",
-  },
-  {
-    slotIndex: 8,
-    kind: "module",
-    role: "accel",
-    fixedModuleId: "chute",
-    column: 7,
-    row: 1,
-    direction: "left",
-  },
-  {
-    slotIndex: 9,
-    kind: "module",
-    role: "scatter",
-    fixedModuleId: "pin-field",
-    column: 6,
-    row: 1,
-    direction: "left",
-  },
-  {
-    slotIndex: 10,
-    kind: "module",
-    role: "accel",
-    fixedModuleId: "chute",
-    column: 5,
-    row: 1,
-    direction: "left",
-  },
-  {
-    slotIndex: 11,
-    kind: "module",
-    role: "sort",
-    fixedModuleId: "staircase",
-    column: 4,
-    row: 1,
-    direction: "left",
-  },
-  {
-    slotIndex: 12,
-    kind: "module",
-    role: "accel",
-    fixedModuleId: "chute",
-    column: 3,
-    row: 1,
-    direction: "left",
-  },
-  {
-    slotIndex: 13,
-    kind: "module",
-    role: "shuffle",
-    fixedModuleId: "whoops",
-    column: 2,
-    row: 1,
-    direction: "left",
-  },
-  {
-    slotIndex: 14,
-    kind: "module",
-    role: "accel",
-    fixedModuleId: "chute",
-    column: 1,
-    row: 1,
-    direction: "left",
-  },
-  {
-    slotIndex: 15,
-    kind: "module",
-    role: "scatter",
-    fixedModuleId: "pin-field",
-    column: 0,
-    row: 1,
-    direction: "left",
-  },
-  {
-    slotIndex: 16,
-    kind: "module",
-    role: "accel",
-    fixedModuleId: "chute",
-    column: 0,
-    row: 2,
-    direction: "right",
-  },
-  {
-    slotIndex: 17,
-    kind: "module",
-    role: "sort",
-    fixedModuleId: "staircase",
-    column: 1,
-    row: 2,
-    direction: "right",
-  },
-  {
-    slotIndex: 18,
-    kind: "module",
-    role: "accel",
-    fixedModuleId: "chute",
-    column: 2,
-    row: 2,
-    direction: "right",
-  },
-  {
-    slotIndex: 19,
-    kind: "module",
-    role: "shuffle",
-    fixedModuleId: "whoops",
-    column: 3,
-    row: 2,
-    direction: "right",
-  },
-  {
-    slotIndex: 20,
-    kind: "module",
-    role: "accel",
-    fixedModuleId: "chute",
-    column: 4,
-    row: 2,
-    direction: "right",
-  },
-  {
-    slotIndex: 21,
-    kind: "module",
-    role: "scatter",
-    fixedModuleId: "pin-field",
-    column: 5,
-    row: 2,
-    direction: "right",
-  },
-  {
-    slotIndex: 22,
-    kind: "module",
-    role: "accel",
-    fixedModuleId: "chute",
-    column: 6,
-    row: 2,
-    direction: "right",
-  },
-  { slotIndex: 23, kind: "finish", column: 7, row: 2, direction: "right" },
-] as const satisfies readonly ArcSlot[];
-
-export const ARC: readonly ArcSlot[] = Object.freeze(
-  ARC_SLOTS.map((slot) => Object.freeze({ ...slot })),
-);
-
-export const COURSE_OBSTACLE_INVENTORY: readonly string[] = Object.freeze([
-  "pin-field",
-  "pin-field",
-  "pin-field",
-  "pin-field",
+export const COURSE_ROWS = 4;
+export const COURSE_COLUMNS = 8;
+const priorityObstacles = ["pin-field", "spillway-bowl", "switchback-fork"];
+export const COURSE_OBSTACLES: readonly string[] = Object.freeze([
+  ...priorityObstacles,
   "whoops",
-  "whoops",
-  "whoops",
-  "staircase",
-  "staircase",
   "staircase",
 ]);
 
-function shuffleObstaclesWithoutRepeats(random: () => number): string[] {
-  const remaining = new Map<string, number>();
-  for (const moduleId of COURSE_OBSTACLE_INVENTORY) {
-    remaining.set(moduleId, (remaining.get(moduleId) ?? 0) + 1);
+function shuffle<T>(items: T[], random: () => number): T[] {
+  for (let index = items.length - 1; index > 0; index--) {
+    const other = Math.floor(random() * (index + 1));
+    [items[index], items[other]] = [items[other], items[index]];
   }
-
-  const shuffled: string[] = [];
-  function placeNext(): boolean {
-    if (shuffled.length === COURSE_OBSTACLE_INVENTORY.length) return true;
-
-    const previous = shuffled.at(-1);
-    const candidates = [...remaining.entries()]
-      .filter(([moduleId, count]) => count > 0 && moduleId !== previous)
-      .map(([moduleId]) => moduleId);
-    for (let index = candidates.length - 1; index > 0; index -= 1) {
-      const swapIndex = Math.floor(random() * (index + 1));
-      [candidates[index], candidates[swapIndex]] = [candidates[swapIndex], candidates[index]];
-    }
-
-    for (const moduleId of candidates) {
-      remaining.set(moduleId, remaining.get(moduleId)! - 1);
-      shuffled.push(moduleId);
-      if (placeNext()) return true;
-      shuffled.pop();
-      remaining.set(moduleId, remaining.get(moduleId)! + 1);
-    }
-    return false;
-  }
-
-  if (!placeNext()) {
-    throw new Error("Course obstacle inventory cannot be arranged without adjacent repeats");
-  }
-  return shuffled;
+  return items;
 }
 
 export function randomizedArc(seed: number): readonly ArcSlot[] {
   const random = createSeededRandom(deriveRaceSeed(seed, "course-obstacles"));
-  const shuffled = shuffleObstaclesWithoutRepeats(random);
-
-  let obstacleIndex = 0;
-  return Object.freeze(
-    ARC.map((slot): ArcSlot => {
-      if (slot.kind !== "module" || slot.fixedModuleId === "chute") {
-        return slot;
+  const slots: ArcSlot[] = [];
+  let previous: string | undefined;
+  for (let row = 0; row < COURSE_ROWS; row++) {
+    const obstacles = shuffle([...COURSE_OBSTACLES], random);
+    if (obstacles[0] === previous) [obstacles[0], obstacles[1]] = [obstacles[1], obstacles[0]];
+    for (const extra of shuffle([...priorityObstacles], random).slice(0, 2)) {
+      const gaps = Array.from({ length: obstacles.length + 1 }, (_, i) => i).filter(
+        (i) => (i === 0 ? previous : obstacles[i - 1]) !== extra && obstacles[i] !== extra,
+      );
+      obstacles.splice(gaps[Math.floor(random() * gaps.length)], 0, extra);
+    }
+    previous = obstacles.at(-1);
+    if (row === 0) obstacles.unshift("start");
+    if (row === COURSE_ROWS - 1) obstacles.push("finish");
+    const direction = row % 2 === 0 ? "right" : "left";
+    obstacles.forEach((id, offset) => {
+      const column = direction === "right" ? offset : obstacles.length - 1 - offset;
+      const placement = { slotIndex: slots.length, row, column, direction } as const;
+      if (id === "start" || id === "finish") slots.push(Object.freeze({ ...placement, kind: id }));
+      else {
+        const module = COURSE_MODULES.find((module) => module.id === id);
+        if (!module) throw new Error(`Unknown Course obstacle ${id}`);
+        slots.push(
+          Object.freeze({ ...placement, kind: "module", role: module.role, fixedModuleId: id }),
+        );
       }
-      const moduleId = shuffled[obstacleIndex++];
-      const module = COURSE_MODULES.find(({ id }) => id === moduleId);
-      if (!module) {
-        throw new Error(`Unknown Course obstacle ${moduleId}`);
-      }
-      return Object.freeze({ ...slot, role: module.role, fixedModuleId: moduleId });
-    }),
-  );
+    });
+  }
+  return Object.freeze(slots);
 }
+
+export const ARC = randomizedArc(0);
 
 const ROLE_ORDER: readonly Role[] = ["accel", "scatter", "shuffle", "sort"];
 

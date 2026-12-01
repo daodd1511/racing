@@ -1,3 +1,4 @@
+import { pinContactShape } from "../modules/pinField";
 import type { Spec } from "../modules/types";
 import { PHYSICS_PROFILES } from "./physicsProfiles";
 import { parseModuleTuning } from "./settings";
@@ -6,6 +7,25 @@ import { tunePinField } from "./tuning/pinField";
 import { tuneStaircase } from "./tuning/staircase";
 import { tuneWhoops } from "./tuning/whoops";
 import type { AuthoredAsset, ModuleTuning } from "./types";
+
+function withPinContacts(spec: Spec): Spec {
+  return {
+    ...spec,
+    colliders: spec.colliders.map((collider) => {
+      const match = /^post-(\d+)-(\d+)$/.exec(collider.id);
+      if (!match || collider.shape.kind !== "cylinder") return collider;
+      return {
+        ...collider,
+        shape: pinContactShape(
+          collider.shape.radius,
+          collider.shape.halfHeight,
+          Number(match[1]),
+          Number(match[2]),
+        ),
+      };
+    }),
+  };
+}
 
 /** Materialize saved geometry and apply supported controls relative to its captured rest state. */
 export function buildAuthoredSpec(
@@ -51,7 +71,7 @@ export function buildAuthoredSpec(
       ([key, value]) => (tuning.values as unknown as Record<string, unknown>)[key] === value,
     )
   )
-    return spec;
+    return asset.id === "pin-field" ? withPinContacts(spec) : spec;
   if (spec.recoveryBoxes?.length && baseline.moduleId !== "chute")
     throw new Error(
       `${asset.id}: recovery boxes need explicit region bindings before non-affine tuning`,
@@ -63,7 +83,7 @@ export function buildAuthoredSpec(
       break;
     case "pin-field":
       if (baseline.moduleId === "pin-field")
-        return tunePinField(spec, baseline.values, tuning.values, asset.controls);
+        return withPinContacts(tunePinField(spec, baseline.values, tuning.values, asset.controls));
       break;
     case "staircase":
       if (baseline.moduleId === "staircase")

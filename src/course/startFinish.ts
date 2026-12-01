@@ -110,7 +110,7 @@ export function buildStartSpec(): Spec {
     [SCALE.channelWidth / 2, GATE_HEIGHT / 2, WALL_THICKNESS / 2],
   );
   const gateY = floorY(GATE_Z, START_LENGTH, START_DROP);
-  const gatePivot: Vector3 = [0, gateY, GATE_Z];
+  const gatePivot: Vector3 = [0, gateY + GATE_HEIGHT, GATE_Z];
   const gate = infrastructurePart(
     START_GATE_ID,
     [0, gateY + GATE_HEIGHT / 2, GATE_Z],

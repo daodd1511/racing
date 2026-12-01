@@ -53,7 +53,7 @@ const PARAM_SCHEMA: ParamSchema = Object.freeze({
       key: "stepCount",
       label: "Step count",
       min: 3,
-      max: 8,
+      max: 10,
       step: 1,
       default: DEFAULT_PARAMS.stepCount,
     } satisfies NumberParamField,

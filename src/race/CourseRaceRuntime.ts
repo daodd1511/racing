@@ -2,6 +2,7 @@ import RAPIER from "@dimforge/rapier3d-compat";
 import { Quaternion as ThreeQuaternion, Vector3 as ThreeVector3 } from "three";
 
 import type { Course } from "../course/types";
+import { RAIL_HEIGHT } from "../modules/geometry/channel";
 import type { ColliderSpec, RecoveryBox } from "../modules/types";
 import { stepCourse } from "../course/stepCourse";
 import { applyStep } from "../validator/applyStep";
@@ -331,9 +332,12 @@ export class CourseRaceRuntime {
         this.#progress.passedCheckpoints[marbleIndex] + 1,
       );
       const insideArea = boxes !== undefined && containsRecoveryPoint(boxes, position);
+      const dx = position[0] - projection.point[0];
+      const dz = position[2] - projection.point[2];
       const recovered =
         !insideArea &&
-        (projection.distanceSquared > recoveryDistanceSquared ||
+        (dx * dx + dz * dz > recoveryDistanceSquared ||
+          heightAboveRoute > RAIL_HEIGHT + SCALE.marbleRadius * 2 ||
           heightAboveRoute < -BELOW_TRACK_RECOVERY_DISTANCE);
 
       if (recovered) {

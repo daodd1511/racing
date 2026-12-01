@@ -285,6 +285,8 @@ export function parseAuthoredAsset(value: unknown): AuthoredAsset {
     chute: ["length", "grade", "width"],
     "pin-field": ["rowCount", "postSpacing", "postHeight", "postWidth", "rowPitch", "courseGrade"],
     staircase: ["stepCount", "tread", "riseHeight", "width"],
+    "switchback-fork": [],
+    "spillway-bowl": [],
     whoops: ["amplitude", "wavelength", "length", "grade", "width"],
   };
   const required = parameterKeys[String(root.id)];
@@ -307,9 +309,10 @@ export function parseAuthoredAsset(value: unknown): AuthoredAsset {
         (!Number.isSafeInteger(values[key]) || Number(values[key]) < 1)
       )
         fail(key);
-    for (const [kind, ids] of parts)
-      for (const name of ids)
-        if (!bound.has(`${kind}:${name}`)) fail(`missing control ${kind}:${name}`);
+    if (required.length > 0)
+      for (const [kind, ids] of parts)
+        for (const name of ids)
+          if (!bound.has(`${kind}:${name}`)) fail(`missing control ${kind}:${name}`);
   } else if (root.baseline !== null || bound.size !== 0) fail("infrastructure controls");
   return structuredClone(value) as AuthoredAsset;
 }

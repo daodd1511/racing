@@ -1,3 +1,4 @@
+import { Stats } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 
@@ -172,11 +173,13 @@ export function BroadcastRace({
       <section aria-label="Live Course" className="broadcast-race__course">
         <Canvas
           camera={INITIAL_CAMERA}
-          dpr={[1, 1.5]}
+          dpr={[1, 1.25]}
           gl={{ antialias: true, powerPreference: "high-performance" }}
-          shadows="percentage"
         >
-          <color attach="background" args={["#17304b"]} />
+          <Stats showPanel={0} />
+          <color attach="background" args={["#afc8d1"]} />
+          <fog attach="fog" args={["#afc8d1", 18, 58]} />
+          <hemisphereLight args={["#fff6de", "#637766", 1.1]} />
           <ambientLight intensity={1.05} />
           <directionalLight castShadow intensity={2.2} position={[4, 8, 8]} />
           {courseContent}

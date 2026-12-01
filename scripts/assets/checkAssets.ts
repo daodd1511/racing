@@ -50,5 +50,5 @@ export async function checkAssets(root: string): Promise<void> {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   await checkAssets(process.cwd());
-  console.log("All seven authored assets are fresh and valid.");
+  console.log(`All ${ASSET_IDS.length} authored assets are fresh and valid.`);
 }

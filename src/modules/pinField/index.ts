@@ -256,6 +256,28 @@ function postLateralOffsets(
   return Array.from({ length: count }, (_, index) => start + index * postSpacing);
 }
 
+export function pinContactShape(
+  radius: number,
+  halfHeight: number,
+  row: number,
+  column: number,
+): Shape {
+  const nose = ((row + column) % 2 === 0 ? 0.5 : -0.5) * radius;
+  const outline = [
+    [nose, -1.45 * radius],
+    [-0.82 * radius, 0],
+    [0, radius],
+    [0.82 * radius, 0],
+  ];
+  const vertices = [-halfHeight, halfHeight].flatMap((y) => outline.flatMap(([x, z]) => [x, y, z]));
+  const indices = [4, 5, 6, 4, 6, 7, 0, 2, 1, 0, 3, 2];
+  for (let i = 0; i < 4; i++) {
+    const next = (i + 1) % 4;
+    indices.push(i, next, next + 4, i, next + 4, i + 4);
+  }
+  return { kind: "trimesh", vertices, indices };
+}
+
 function buildSpec(params: PinFieldParams): Spec {
   const { rowCount, postSpacing, postHeight, postWidth, rowPitch } = params;
   const totalRun = LEAD_IN + Math.max(0, rowCount - 1) * rowPitch + LEAD_OUT;
@@ -290,12 +312,6 @@ function buildSpec(params: PinFieldParams): Spec {
   const postRotation = pitch.clone().multiply(postSpin);
   const postHalfExtents: Vector3 = [postWidth / 2, postHeight / 2, postWidth / 2];
   const postShape = { kind: "cuboid" as const, halfExtents: postHalfExtents };
-  const postColliderShape = {
-    kind: "cylinder" as const,
-    halfHeight: postHeight / 2,
-    radius: (postWidth * Math.SQRT2) / 2,
-  };
-
   const min: [number, number, number] = [...bounds.min];
   const max: [number, number, number] = [...bounds.max];
   const accumulate = (corners: readonly ThreeVector3[]) => {
@@ -324,7 +340,7 @@ function buildSpec(params: PinFieldParams): Spec {
 
       const postCollider: ColliderSpec = {
         id,
-        shape: postColliderShape,
+        shape: pinContactShape(postWidth / Math.SQRT2, postHeight / 2, row, col),
         position: toVector(position),
         rotation: toQuaternion(pitch),
         material: POST_MATERIAL,

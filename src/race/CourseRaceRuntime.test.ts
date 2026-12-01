@@ -147,3 +147,24 @@ it("uses only the active Module recovery area and resumes recovery after leaving
     limited.dispose();
   }
 });
+
+it("allows a marble to hop along the inside of a rail", () => {
+  const base = courseWithoutTrack(assembleCourse(0));
+  const request = { seed: 0, roster: ["A"], selectionMode: "last" as const };
+  const probe = new CourseRaceRuntime(base, request);
+  const [x, y, z] = probe.currentSnapshot.marbleTransforms[0].position;
+  probe.dispose();
+  const course: Course = {
+    ...base,
+    route: [
+      [x - 0.1, y - 0.2, z - 0.22],
+      [x + 0.1, y - 0.2, z - 0.22],
+    ],
+  };
+  const runtime = new CourseRaceRuntime(course, request);
+  try {
+    expect(runtime.step(1 / 60).recoveredMarbleIndices).toEqual([]);
+  } finally {
+    runtime.dispose();
+  }
+});

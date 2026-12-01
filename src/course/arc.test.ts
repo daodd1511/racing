@@ -1,37 +1,47 @@
 import { describe, expect, it } from "vitest";
 
 import { createSeededRandom, deriveRaceSeed } from "../race/random";
-import { ARC, enumerateRoleSelections, selectRoleModules } from "./arc";
+import { ARC, randomizedArc, enumerateRoleSelections, selectRoleModules } from "./arc";
 
 describe("ARC", () => {
-  it("is the fixed 24-Slot 8x3 serpentine", () => {
-    expect(ARC).toHaveLength(24);
-    expect(ARC.map(({ column, row }) => [column, row])).toEqual(
-      [0, 1, 2].flatMap((row) => {
-        const columns = Array.from({ length: 8 }, (_, column) => column);
-        return (row % 2 === 0 ? columns : columns.reverse()).map((column) => [column, row]);
-      }),
-    );
-    expect(ARC.map(({ direction }) => direction)).toEqual(
-      [0, 1, 2].flatMap((row) => Array(8).fill(row % 2 === 0 ? "right" : "left")),
-    );
+  it("places seven full obstacles on each of four alternating rows", () => {
+    expect(ARC).toHaveLength(30);
+    expect(ARC[0].kind).toBe("start");
+    expect(ARC.at(-1)?.kind).toBe("finish");
+    for (let seed = 0; seed < 100; seed++) {
+      const arc = randomizedArc(seed);
+      const modules = arc.filter((slot) => slot.kind === "module");
+      for (let i = 1; i < modules.length; i++)
+        expect(modules[i].fixedModuleId).not.toBe(modules[i - 1].fixedModuleId);
+      for (let row = 0; row < 4; row++) {
+        const slots = arc.filter((slot) => slot.row === row);
+        const ids = modules.filter((slot) => slot.row === row).map((slot) => slot.fixedModuleId);
+        expect(ids).toHaveLength(7);
+        expect(new Set(ids)).toEqual(
+          new Set(["pin-field", "spillway-bowl", "switchback-fork", "staircase", "whoops"]),
+        );
+        const extras = ids.filter((id, index) => ids.indexOf(id) !== index);
+        expect(new Set(extras).size).toBe(2);
+        expect(
+          extras.every((id) => ["pin-field", "spillway-bowl", "switchback-fork"].includes(id!)),
+        ).toBe(true);
+        expect(slots.every((slot) => slot.direction === (row % 2 === 0 ? "right" : "left"))).toBe(
+          true,
+        );
+      }
+    }
     expect(Object.isFrozen(ARC)).toBe(true);
     ARC.forEach((slot) => expect(Object.isFrozen(slot)).toBe(true));
   });
 });
 
 describe("Role selections", () => {
-  it("enumerates the single active Module combination and reuses one accel choice", () => {
+  it("enumerates the active Module combinations without accelerator Slots", () => {
     const selections = enumerateRoleSelections();
-    expect(selections).toHaveLength(1);
-    expect(new Set(selections.map((selection) => JSON.stringify(selection))).size).toBe(1);
+    expect(selections).toHaveLength(3);
+    expect(new Set(selections.map((selection) => JSON.stringify(selection))).size).toBe(3);
 
-    for (const selection of selections) {
-      const buildChoices = ARC.filter(
-        (slot) => slot.kind === "module" && slot.role === "accel",
-      ).map(() => selection.accel);
-      expect(new Set(buildChoices)).toEqual(new Set([selection.accel]));
-    }
+    expect(ARC.some((slot) => slot.kind === "module" && slot.role === "accel")).toBe(false);
   });
 
   it("is deterministic and isolated from Start-substream draws", () => {

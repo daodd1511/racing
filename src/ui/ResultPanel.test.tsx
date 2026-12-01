@@ -14,7 +14,6 @@ describe("ResultPanel", () => {
     render(
       <ResultPanel
         finalRanking={[1, 0, 2]}
-        finishOrder={[1, 0]}
         onNewRace={vi.fn()}
         request={{ seed: 91, roster: ["Avery", "Blake", "Casey"], selectionMode: "last" }}
         selectedMarbleIndex={1}
@@ -42,8 +41,8 @@ describe("ResultPanel", () => {
     expect(screen.getByText("Last finisher")).toBeTruthy();
     expect(screen.getByText("01:04.20")).toBeTruthy();
 
-    expect(screen.getByLabelText("Finish order").textContent).toContain("Blake");
-    expect(screen.getByLabelText("Finish order").textContent).toContain("Avery");
+    expect(screen.queryByLabelText("Finish order")).toBeNull();
+    expect(screen.queryByLabelText("Finish podium")).toBeNull();
     expect(screen.getByLabelText("Final ranking").textContent).toContain("Casey");
   });
 
@@ -53,7 +52,6 @@ describe("ResultPanel", () => {
     render(
       <ResultPanel
         finalRanking={[0]}
-        finishOrder={[0]}
         onNewRace={onNewRace}
         request={{ seed: 2, roster: ["Avery"], selectionMode: "first" }}
         selectedMarbleIndex={0}

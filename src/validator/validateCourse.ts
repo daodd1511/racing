@@ -1,7 +1,7 @@
 import RAPIER from "@dimforge/rapier3d-compat";
 import { Quaternion as ThreeQuaternion, Vector3 as ThreeVector3 } from "three";
 
-import { enumerateRoleSelections, type RoleSelection } from "../course/arc";
+import { ARC, enumerateRoleSelections, type RoleSelection } from "../course/arc";
 import {
   assembleCourseFromRoleSelection,
   type CourseAssemblyOptions,
@@ -39,8 +39,16 @@ export interface ValidatedRoleSelection {
 }
 
 export function enumeratePhysicsValidatedSelections(): readonly ValidatedRoleSelection[] {
+  const openRoles = ARC.flatMap((slot) =>
+    slot.kind === "module" && !slot.fixedModuleId ? [slot.role] : [],
+  );
+  const shapes = new Map<string, RoleSelection>();
+  for (const selection of enumerateRoleSelections()) {
+    const key = JSON.stringify(openRoles.map((role) => selection[role]));
+    if (!shapes.has(key)) shapes.set(key, selection);
+  }
   return Object.freeze(
-    enumerateRoleSelections().map((selection, shapeIndex) =>
+    Array.from(shapes.values(), (selection, shapeIndex) =>
       Object.freeze({ selection, shapeIndex }),
     ),
   );
@@ -169,7 +177,7 @@ export function runCourseRaceValidation(
   let progress = createRaceProgress(request, course);
   const finishTimes: (number | null)[] = assignments.map(() => null);
   const exitSpeeds: (number | null)[] = assignments.map(() => null);
-  const built = buildCourseWorld(course, assignments);
+  const built = buildCourseWorld(course, assignments, false);
   const finishSensor = course.finish.colliders.find(
     (
       collider,

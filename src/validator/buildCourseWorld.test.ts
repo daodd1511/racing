@@ -1,6 +1,7 @@
 import RAPIER from "@dimforge/rapier3d-compat";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { RAIL_HEIGHT } from "../modules/geometry/channel";
 import { assembleCourse } from "../course/assembleCourse";
 import { assignStartPositions } from "../race/startAssignment";
 import { buildCourseWorld } from "./buildCourseWorld";
@@ -30,6 +31,12 @@ describe("buildCourseWorld", () => {
       expect(handle).toBeDefined();
       expect(built.world.getCollider(handle!)?.isSensor()).toBe(true);
     }
+    const checkpointHandle = [...built.colliderIdsByHandle].find(
+      ([, id]) => id === built.checkpointSensorIds[0],
+    )![0];
+    expect(built.world.getCollider(checkpointHandle).halfExtents().y * 2).toBeGreaterThanOrEqual(
+      RAIL_HEIGHT,
+    );
     assignments.forEach(({ marbleIndex }) => {
       const body = built.marbleBodies.get(marbleIndex);
       expect(body).toBeDefined();

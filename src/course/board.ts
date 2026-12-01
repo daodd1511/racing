@@ -2,16 +2,15 @@ import { ALL_MODULES } from "../modules/registry";
 import type { Spec } from "../modules/types";
 import { SCALE } from "../race/scale";
 import type { Vector3 } from "../race/types";
-import { ARC } from "./arc";
+import { ARC, COURSE_COLUMNS, COURSE_ROWS } from "./arc";
 import { CONNECTOR_EDGE_CLEARANCE, HAIRPIN_REACH_PER_DROP } from "./connectors";
 import { courseParamValues } from "./courseModules";
 import { buildFinishSpec, buildStartSpec } from "./startFinish";
 import type { BoardSpec } from "./types";
 
-const SLOT_COLUMNS = 8;
-const SLOT_ROWS = 3;
+export const SLOT_GAP = 7 * SCALE.cellPitch;
 const connectorMargin = 2 * SCALE.cellPitch;
-const SAME_ROW_CONNECTOR_DROP = SCALE.cellPitch / 2;
+export const SAME_ROW_CONNECTOR_DROP = SLOT_GAP * 0.12;
 
 function roundUpToCell(value: number): number {
   // Blender saves float32 frames; sub-micrometer roundoff must not add a whole Cell.
@@ -57,35 +56,26 @@ export function buildBoard(specs: readonly Spec[]): BoardSpec {
     throw new Error(`Board needs ${ARC.length} configured Slot Specs`);
   const sizes = specs.map((spec, index) => projectedSpecSize(spec, `slot-${index}`));
   const modules = sizes.filter((_, i) => ARC[i].kind === "module");
-  const obstacles = sizes.filter(
-    (_, i) => ARC[i].kind === "module" && ARC[i].fixedModuleId !== "chute",
-  );
-  const obstacleMaximum: ProjectedSize = {
-    travel: Math.max(...obstacles.map((size) => size.travel)),
-    vertical: Math.max(...obstacles.map((size) => size.vertical)),
-    depth: Math.max(...obstacles.map((size) => size.depth)),
-    minYFromEntry: Math.min(...obstacles.map((size) => size.minYFromEntry)),
-    maxYFromEntry: Math.max(...obstacles.map((size) => size.maxYFromEntry)),
-    exitDrop: Math.max(...obstacles.map((size) => size.exitDrop)),
-  };
+
+  let widestRow = 0;
   let rowSpan = 0;
-  for (let row = 0; row < SLOT_ROWS; row++) {
+  for (let row = 0; row < COURSE_ROWS; row++) {
     let entryY = 0,
       minY = Infinity,
       maxY = -Infinity;
-    for (const slot of ARC.filter((item) => item.row === row)) {
-      const size =
-        slot.kind === "module" && slot.fixedModuleId !== "chute"
-          ? obstacleMaximum
-          : sizes[slot.slotIndex];
+    const rowSlots = ARC.filter((item) => item.row === row);
+    let width = SLOT_GAP * (rowSlots.length - 1);
+    for (const slot of rowSlots) {
+      const size = sizes[slot.slotIndex];
+      width += size.travel;
       minY = Math.min(minY, entryY + size.minYFromEntry);
       maxY = Math.max(maxY, entryY + size.maxYFromEntry);
       entryY -= size.exitDrop + SAME_ROW_CONNECTOR_DROP;
     }
+    widestRow = Math.max(widestRow, width);
     rowSpan = Math.max(rowSpan, maxY - minY);
   }
-  const bayWidth =
-    roundUpToCell(Math.max(...modules.map((size) => size.travel))) + connectorMargin * 2;
+  const bayWidth = roundUpToCell((widestRow + connectorMargin * 2) / COURSE_COLUMNS);
   const bayHeight = roundUpToCell(rowSpan) + connectorMargin * 2;
   const maximumDrop = Math.max(...sizes.map((size) => size.exitDrop));
   const edgeMargin = roundUpToCell(
@@ -95,12 +85,12 @@ export function buildBoard(specs: readonly Spec[]): BoardSpec {
       bayHeight / 2 +
       SCALE.marbleRadius * 2,
   );
-  const width = SLOT_COLUMNS * bayWidth + edgeMargin * 2;
-  const height = SLOT_ROWS * bayHeight + edgeMargin * 2;
+  const width = COURSE_COLUMNS * bayWidth + edgeMargin * 2;
+  const height = COURSE_ROWS * bayHeight + edgeMargin * 2;
   const depth = roundUpToCell(Math.max(...modules.map((size) => size.depth))) + edgeMargin * 2;
   return Object.freeze({
-    columns: SLOT_COLUMNS,
-    rows: SLOT_ROWS,
+    columns: COURSE_COLUMNS,
+    rows: COURSE_ROWS,
     cellPitch: SCALE.cellPitch,
     bayWidth,
     bayHeight,

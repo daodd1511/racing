@@ -11,7 +11,6 @@ export interface ResultPanelProps {
   readonly request: RaceRequest;
   readonly snapshot: RaceSnapshot;
   readonly selectedMarbleIndex: number;
-  readonly finishOrder: readonly number[];
   readonly finalRanking: readonly number[];
   readonly onNewRace: () => void;
 }
@@ -65,7 +64,6 @@ export function ResultPanel({
   request,
   snapshot,
   selectedMarbleIndex,
-  finishOrder,
   finalRanking,
   onNewRace,
 }: ResultPanelProps) {
@@ -101,20 +99,12 @@ export function ResultPanel({
           <dd>{formatRaceTime(snapshot.elapsedSeconds)}</dd>
         </div>
       </dl>
-      <div className="result-panel__orders">
-        <RaceOrder
-          heading="Finish order"
-          marbleStyles={marbleStyles}
-          order={finishOrder}
-          roster={request.roster}
-        />
-        <RaceOrder
-          heading="Final ranking"
-          marbleStyles={marbleStyles}
-          order={finalRanking}
-          roster={request.roster}
-        />
-      </div>
+      <RaceOrder
+        heading="Final ranking"
+        marbleStyles={marbleStyles}
+        order={finalRanking}
+        roster={request.roster}
+      />
       <button className="result-panel__new-race" onClick={onNewRace} type="button">
         New race
       </button>

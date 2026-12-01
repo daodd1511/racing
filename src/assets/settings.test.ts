@@ -11,7 +11,7 @@ describe("shared Module settings", () => {
     expect(loadSavedModuleSettings()).not.toBe(settings);
     expect(
       moduleSettingsSchema("staircase").fields.find((field) => field.key === "stepCount"),
-    ).toMatchObject({ min: 3, max: 10, default: 10 });
+    ).toMatchObject({ min: 3, max: 10, default: 6 });
     for (const module of ALL_MODULES) expect(authoredModule(module.id).course).toBe(module.course);
   });
   it.each([

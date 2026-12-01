@@ -3,7 +3,14 @@ import { ALL_MODULES } from "../modules/registry";
 import type { NumberParamField, ParamSchema } from "../modules/types";
 import type { ModuleId, ModuleSettings, ModuleTuning } from "./types";
 
-export const MODULE_IDS = ["chute", "pin-field", "staircase", "whoops"] as const;
+export const MODULE_IDS = [
+  "chute",
+  "pin-field",
+  "staircase",
+  "whoops",
+  "switchback-fork",
+  "spillway-bowl",
+] as const;
 
 export function moduleSettingsSchema(id: ModuleId): ParamSchema {
   const module = ALL_MODULES.find((entry) => entry.id === id)!;
@@ -82,7 +89,13 @@ export function parseModuleSettings(value: unknown): ModuleSettings {
   for (const key of Object.keys(input)) {
     if (!MODULE_IDS.some((id) => id === key)) throw new Error(`Unknown Module ${key}`);
   }
-  const entries = MODULE_IDS.map((id) => [id, parseModuleTuning(id, input[id]).values]);
+  const entries = MODULE_IDS.map((id) => [
+    id,
+    parseModuleTuning(
+      id,
+      !Object.hasOwn(input, id) && moduleSettingsSchema(id).fields.length === 0 ? {} : input[id],
+    ).values,
+  ]);
   return Object.fromEntries(entries) as unknown as ModuleSettings;
 }
 

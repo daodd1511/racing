@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 as V3 } from "three";
-import { buildChannel } from "../../modules/geometry/channel";
+import { buildChannel, floorContactShape, FLOOR_THICKNESS } from "../../modules/geometry/channel";
 import { sweepProfileToPlates } from "../../modules/geometry/sweep";
 import type { WhoopsParams } from "../../modules/whoops";
 import type { Anchor, ColliderSpec, Shape, Spec, VisualSpec } from "../../modules/types";
@@ -15,11 +15,13 @@ const profile = (p: WhoopsParams, z: number): Vector3 => [
   z,
 ];
 function sampleCount(p: WhoopsParams): number {
+  if (p.amplitude === 0) return 2;
   const k = (2 * Math.PI) / p.wavelength;
-  const radius = 1 / (p.amplitude * k * k);
-  const arc =
-    2 * radius * Math.acos(Math.max(-1, 1 - Math.min(2, (SCALE.marbleRadius * 0.25) / radius)));
-  return Math.ceil((p.length * Math.sqrt(1 + (p.grade + p.amplitude * k) ** 2)) / arc);
+  const radius = 1 / (Math.abs(p.amplitude) * k * k);
+  if (!Number.isFinite(radius)) return 2;
+  const tolerance = SCALE.marbleRadius * 0.25;
+  const arc = 4 * (radius * Math.asin(Math.sqrt(Math.min(1, tolerance / (2 * radius)))));
+  return Math.ceil((p.length * Math.sqrt(1 + (p.grade + Math.abs(p.amplitude) * k) ** 2)) / arc);
 }
 function reference(p: WhoopsParams, count: number) {
   const route = Array.from({ length: count + 1 }, (_, i) => profile(p, (p.length * i) / count));
@@ -55,8 +57,12 @@ export function tuneWhoops(
   bindings: readonly ControlBinding[],
 ): Spec {
   const oldCount = spec.footprint.route.length - 1;
-  // Keep the authored sampling density when shortening; refine if curvature requires it.
-  const count = Math.max(2, Math.ceil((oldCount * next.length) / rest.length), sampleCount(next));
+  // Preserve samples per wave when stretching its wavelength.
+  const count = Math.max(
+    2,
+    Math.ceil((oldCount * next.length * rest.wavelength) / (rest.length * next.wavelength)),
+    sampleCount(next),
+  );
   const a = reference(rest, oldCount),
     b = reference(next, count);
   const sampleFrame = (route: readonly Vector3[], index: number, position: Vector3): Anchor => {
@@ -147,16 +153,29 @@ export function tuneWhoops(
     if (i < count) indices.push(2 * i, 2 * i + 2, 2 * i + 1, 2 * i + 1, 2 * i + 2, 2 * i + 3);
   }
   const shape: Shape = { kind: "trimesh", vertices, indices };
+  // Channel anchors run through the floor center; the riding face sits above them.
+  const surfaceOffset: Vector3 = [0, next.amplitude < 0 ? FLOOR_THICKNESS / 2 : 0, 0];
   const tunedFloor: VisualSpec = {
     ...floor,
     shape,
-    position: [0, 0, 0],
+    position: surfaceOffset,
     rotation: [0, 0, 0, 1],
     authored: { ...floor.authored!, deformed: true },
   };
+  const colliders = repeat(spec.colliders, "collider").map((part) => {
+    // Exposed plate ends can launch a marble as it climbs out of a dip.
+    if (next.amplitude < 0 && part.id.startsWith("whoops-plate-") && part.shape.kind === "cuboid") {
+      return {
+        ...part,
+        position: tuple(new V3(...part.position).add(new V3(...surfaceOffset))),
+        shape: floorContactShape(part.shape.halfExtents),
+      };
+    }
+    return part;
+  });
   return finishSpec(
     spec,
-    repeat(spec.colliders, "collider"),
+    colliders,
     [...repeat(spec.visuals, "visual"), tunedFloor],
     deformAnchor(spec.footprint.entry, sampleMatrix(0)),
     deformAnchor(spec.footprint.exit, sampleMatrix(count)),

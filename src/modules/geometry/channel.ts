@@ -73,8 +73,8 @@ export const RAIL_HEIGHT = SCALE.marbleRadius * 18;
 // Glossy injection-moulded plastic, per PLAN.md -> "Art direction" -- the
 // same colors the chute shipped with, now the channel's own defaults rather
 // than a per-Module choice.
-const FLOOR_MATERIAL = { color: "#e8e2d0", metalness: 0.05, roughness: 0.25 };
-const RAIL_MATERIAL = { color: "#d8ff42", metalness: 0.05, roughness: 0.2 };
+const FLOOR_MATERIAL = { color: "#839097", metalness: 0.05, roughness: 0.25 };
+const RAIL_MATERIAL = { color: "#e95032", metalness: 0.05, roughness: 0.2 };
 
 function toVector(v: ThreeVector3): Vector3 {
   return [v.x, v.y, v.z];
@@ -88,7 +88,7 @@ function toQuaternion(q: ThreeQuaternion): Quaternion {
  * faces. Those faces sit exactly on Module anchors, where a marble entering
  * from a connector can hit an invisible top-front or side-front edge and
  * receive a large impulse even though the visible surfaces are continuous. */
-function floorContactShape(halfExtents: Vector3): Shape {
+export function floorContactShape(halfExtents: Vector3): Shape {
   const [halfWidth, halfThickness, halfLength] = halfExtents;
   return {
     kind: "trimesh",

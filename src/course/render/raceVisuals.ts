@@ -1,3 +1,5 @@
+import { Quaternion, Vector3 as ThreeVector } from "three";
+
 import { FLOOR_THICKNESS } from "../../modules/geometry/channel";
 import type { Shape, Spec, VisualMaterial, VisualSpec } from "../../modules/types";
 import { SCALE } from "../../race/scale";
@@ -7,15 +9,15 @@ const CONNECTOR_PREFIX = /^(connector-\d+-\d+)-/;
 const RAW_CONNECTOR_CHANNEL_VISUAL =
   /^connector-\d+-\d+-(?:floor|rail-(?:left|right)|entrance-rail-(?:left|right))(?:-\d+)?$/;
 const OCCLUDING_CONNECTOR_VISUAL = /^connector-\d+-\d+-(?:roof|governor-ceiling)(?:-\d+)?$/;
+const VISIBLE_RAIL_HEIGHT = SCALE.marbleRadius * 6;
 const EPSILON = 1e-9;
-const JOINT_OVERLAP = SCALE.marbleRadius * 4;
 const FLOOR_MATERIAL: VisualMaterial = Object.freeze({
-  color: "#d8d3c8",
+  color: "#61717a",
   metalness: 0.04,
   roughness: 0.58,
 });
 const RAIL_MATERIAL: VisualMaterial = Object.freeze({
-  color: "#d8ff42",
+  color: "#e95032",
   metalness: 0.05,
   roughness: 0.2,
 });
@@ -116,29 +118,6 @@ function sweptRibbon(
   return { kind: "trimesh", vertices, indices };
 }
 
-function extendRoute(route: readonly Vector3[]): readonly Vector3[] {
-  if (route.length < 2) return route;
-  const firstTangent = normalize(subtract(route[1], route[0]));
-  const lastTangent = normalize(subtract(route.at(-1)!, route.at(-2)!));
-  return route.map((point, index): Vector3 => {
-    if (index === 0) {
-      return [
-        point[0] - firstTangent[0] * JOINT_OVERLAP,
-        point[1] - firstTangent[1] * JOINT_OVERLAP,
-        point[2] - firstTangent[2] * JOINT_OVERLAP,
-      ];
-    }
-    if (index === route.length - 1) {
-      return [
-        point[0] + lastTangent[0] * JOINT_OVERLAP,
-        point[1] + lastTangent[1] * JOINT_OVERLAP,
-        point[2] + lastTangent[2] * JOINT_OVERLAP,
-      ];
-    }
-    return [...point];
-  });
-}
-
 function sweptWall(
   route: readonly Vector3[],
   lateralOffset: number,
@@ -179,20 +158,25 @@ function sweptWall(
 }
 
 function smoothConnectorVisuals(prefix: string, route: readonly Vector3[]): readonly VisualSpec[] {
-  const overlappedRoute = extendRoute(route);
   const railOffset = SCALE.channelWidth / 2;
-  const railHeight = SCALE.marbleRadius * 6;
   return [
     {
       id: `${prefix}-race-floor`,
-      shape: sweptRibbon(overlappedRoute, SCALE.channelWidth, 0, FLOOR_THICKNESS / 2),
+      shape: sweptRibbon(route, SCALE.channelWidth, 0, FLOOR_THICKNESS / 2),
       material: FLOOR_MATERIAL,
       position: [0, 0, 0],
       rotation: [0, 0, 0, 1],
     },
     ...([-1, 1] as const).map((side): VisualSpec => ({
+      id: `${prefix}-edge-line-${side}`,
+      shape: sweptRibbon(route, 0.012, side * (railOffset - 0.028), FLOOR_THICKNESS / 2 + 0.0007),
+      material: { color: "#f6efdb", roughness: 0.85, metalness: 0 },
+      position: [0, 0, 0],
+      rotation: [0, 0, 0, 1],
+    })),
+    ...([-1, 1] as const).map((side): VisualSpec => ({
       id: `${prefix}-race-rail-${side < 0 ? "left" : "right"}`,
-      shape: sweptWall(overlappedRoute, railOffset * side, railHeight, side > 0),
+      shape: sweptWall(route, railOffset * side, VISIBLE_RAIL_HEIGHT, side > 0),
       material: RAIL_MATERIAL,
       position: [0, 0, 0],
       rotation: [0, 0, 0, 1],
@@ -200,9 +184,47 @@ function smoothConnectorVisuals(prefix: string, route: readonly Vector3[]): read
   ];
 }
 
+function offsetVisual(visual: VisualSpec, y: number, z = 0): Vector3 {
+  const offset = new ThreeVector(0, y, z).applyQuaternion(new Quaternion(...visual.rotation));
+  return [
+    visual.position[0] + offset.x,
+    visual.position[1] + offset.y,
+    visual.position[2] + offset.z,
+  ];
+}
+
+function racewayDetails(visual: VisualSpec): readonly VisualSpec[] {
+  if (visual.shape.kind !== "cuboid") return [visual];
+  const [width, height, depth] = visual.shape.halfExtents;
+  if (/(?:^|[:-])rail-(?:left|right)(?:-\d+)?$/.test(visual.id)) {
+    const halfHeight = VISIBLE_RAIL_HEIGHT / 2;
+    return [
+      {
+        ...visual,
+        authored: undefined,
+        position: offsetVisual(visual, halfHeight - height),
+        shape: { kind: "cuboid", halfExtents: [width, halfHeight, depth] },
+      },
+    ];
+  }
+  if (!/(?:^|:)tread-floor-\d+$/.test(visual.id)) return [visual];
+  return [
+    visual,
+    {
+      id: visual.id + "-nosing",
+      position: offsetVisual(visual, height + 0.0015, depth - 0.012),
+      rotation: visual.rotation,
+      shape: { kind: "cuboid", halfExtents: [width, 0.0015, 0.012] },
+      material: { color: "#ffcc54", roughness: 0.65, metalness: 0.1 },
+    },
+  ];
+}
+
 /** Keeps physical connector walls/covers while replacing their collider tiling with a smooth raceway. */
 export function raceVisibleSpec(spec: Spec): Spec {
-  if (spec.visuals.some((visual) => visual.authored !== undefined)) return spec;
+  if (spec.visuals.some((visual) => visual.authored !== undefined)) {
+    return { ...spec, visuals: spec.visuals.flatMap(racewayDetails) };
+  }
   const prefix = spec.visuals
     .map(({ id }) => CONNECTOR_PREFIX.exec(id)?.[1])
     .find((candidate): candidate is string => candidate !== undefined);
@@ -210,10 +232,11 @@ export function raceVisibleSpec(spec: Spec): Spec {
     (visual) =>
       !OCCLUDING_CONNECTOR_VISUAL.test(visual.id) && !RAW_CONNECTOR_CHANNEL_VISUAL.test(visual.id),
   );
+  const details = visible.flatMap(racewayDetails);
   const visuals =
     prefix === undefined
-      ? visible
-      : [...visible, ...smoothConnectorVisuals(prefix, spec.footprint.route)];
+      ? details
+      : [...details, ...smoothConnectorVisuals(prefix, spec.footprint.route)];
   return visuals.length === spec.visuals.length &&
     visuals.every((visual, index) => visual === spec.visuals[index])
     ? spec

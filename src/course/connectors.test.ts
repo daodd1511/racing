@@ -61,11 +61,7 @@ describe("buildCourseConnector", () => {
     );
     expect(route.every((point, index) => index === 0 || point[1] < route[index - 1][1])).toBe(true);
     expect(connector.spec.colliders).toHaveLength(3);
-    expect(
-      connector.spec.colliders.every(
-        ({ shape, material }) => shape.kind === "trimesh" && material.restitution === 0,
-      ),
-    ).toBe(true);
+    expect(connector.spec.colliders.every(({ shape }) => shape.kind === "trimesh")).toBe(true);
     expect(rail?.shape.kind).toBe("cuboid");
     expect(rail?.shape.kind === "cuboid" ? rail.shape.halfExtents[1] * 2 : 0).toBeCloseTo(
       expectedRailHeight,

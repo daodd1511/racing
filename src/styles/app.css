@@ -1365,6 +1365,16 @@ button {
   animation: terminal-panel-in 260ms var(--ease-pop) both;
 }
 
+.result-panel {
+  width: min(38rem, 100%);
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.result-panel__order,
+.result-panel__new-race {
+  margin-block-start: clamp(0.875rem, 2vw, 1.25rem);
+}
+
 .result-panel__label,
 .watchdog-panel__eyebrow,
 .result-panel__details dt,
@@ -1378,8 +1388,8 @@ button {
 .result-panel__selection {
   display: flex;
   align-items: center;
-  gap: 1.1rem;
-  margin: 0.7rem 0 1.4rem;
+  gap: clamp(0.75rem, 2vw, 1rem);
+  margin: 0.5rem 0 1.25rem;
 }
 
 .result-panel h1,
@@ -1439,13 +1449,6 @@ button {
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.result-panel__orders {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  margin: 1.15rem 0 1.5rem;
 }
 
 .result-panel__order,
@@ -1694,8 +1697,7 @@ button {
   }
 
   .result-panel__details,
-  .watchdog-panel__details,
-  .result-panel__orders {
+  .watchdog-panel__details {
     grid-template-columns: minmax(0, 1fr);
   }
 

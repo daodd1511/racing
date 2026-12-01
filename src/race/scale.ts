@@ -20,10 +20,9 @@ export const SCALE = Object.freeze({
    * why the previous build read as constantly decelerating. */
   defaultRestitution: 0.15,
   defaultFriction: 0.08,
-  /** Zero: velocity-proportional damping was the other half -- it put
-   * marbles at terminal velocity well before the finish. */
-  linearDamping: 0,
-  angularDamping: 0,
+  /** Velocity decay rates in inverse seconds. */
+  linearDamping: 0.035,
+  angularDamping: 0.24,
   /** Spacing of the Board's hole grid, in meters -- see CONTEXT.md -> "Cell".
    * Defined here because every Module's `Footprint` is measured in Cells,
    * but nothing computes real Cell occupancy yet: the Board and Assembler

@@ -111,8 +111,11 @@ it("restarts every shared Module only on apply and keeps the active race identit
   const restart = await screen.findByRole("button", { name: "Restart with draft" });
   await waitFor(() => expect(restart.hasAttribute("disabled")).toBe(false));
   const initial = live.current!.course;
+  fireEvent.change(screen.getByRole("combobox", { name: "Module" }), {
+    target: { value: "whoops" },
+  });
   fireEvent.change(screen.getByRole("slider", { name: "Length (m)" }), {
-    target: { value: "0.9" },
+    target: { value: "2.8" },
   });
   fireEvent.change(screen.getByRole("spinbutton", { name: "Seed" }), { target: { value: "42" } });
   fireEvent.change(screen.getByRole("combobox", { name: "Selection mode" }), {
@@ -126,8 +129,8 @@ it("restarts every shared Module only on apply and keeps the active race identit
   expect(live.current!.request.roster).toEqual(FIXED_ROSTER);
   expect(
     applied.modules
-      .filter((module) => module.moduleId === "chute")
-      .every((module) => module.params.length === 0.9),
+      .filter((module) => module.moduleId === "whoops")
+      .every((module) => module.params.length === 2.8),
   ).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
   await waitFor(() =>
@@ -136,13 +139,13 @@ it("restarts every shared Module only on apply and keeps the active race identit
     ),
   );
   expect(live.current!.course).toBe(applied);
-  fireEvent.click(screen.getByRole("button", { name: "Blender baseline" }));
+
   fireEvent.click(screen.getByRole("button", { name: "Start or restart" }));
   const baseline = live.current!.course;
   expect(
     baseline.modules
-      .filter((module) => module.moduleId === "chute")
-      .every((module) => module.params.length === 0.6),
+      .filter((module) => module.moduleId === "whoops")
+      .every((module) => module.params.length === 2.8),
   ).toBe(true);
   fireEvent.change(screen.getByRole("combobox", { name: "Module" }), {
     target: { value: "pin-field" },

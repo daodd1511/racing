@@ -7,9 +7,9 @@ import { BOARD } from "./board";
 import { CONNECTOR_EDGE_CLEARANCE } from "./connectors";
 
 describe("BOARD", () => {
-  it("has fixed 8x3 dimensions aligned to the Cell pitch", () => {
+  it("has fixed 8x4 dimensions aligned to the Cell pitch", () => {
     expect(BOARD.columns).toBe(8);
-    expect(BOARD.rows).toBe(3);
+    expect(BOARD.rows).toBe(4);
     expect(BOARD.cellPitch).toBe(SCALE.cellPitch);
 
     const width = BOARD.bounds.max[0] - BOARD.bounds.min[0];
@@ -23,12 +23,12 @@ describe("BOARD", () => {
     expect(Object.isFrozen(BOARD.bounds)).toBe(true);
   });
 
-  it.each(ALL_MODULES)("fits $id default projected bounds in one fixed bay", (module) => {
+  it.each(ALL_MODULES)("fits $id default projected bounds within a packed row", (module) => {
     const bounds = module.buildSpec(defaultParamValues(module.meta.params)).footprint.bounds;
     const travel = bounds.max[2] - bounds.min[2];
     const vertical = bounds.max[1] - bounds.min[1];
 
-    expect(travel).toBeLessThan(BOARD.bayWidth);
+    expect(travel).toBeLessThan(BOARD.columns * BOARD.bayWidth);
     expect(vertical).toBeLessThan(BOARD.bayHeight);
   });
 });

@@ -1,3 +1,4 @@
+import { Stats } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import {
   lazy,
@@ -10,6 +11,8 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 
+import { MODULE_IDS } from "../assets/settings";
+import { COURSE_OBSTACLES } from "../course/arc";
 import type { ModuleSettings } from "../assets/types";
 import { useAuthoredAssets } from "../assets/render/useAuthoredAssets";
 import { AssetComparison, type ComparisonSource } from "./AssetComparison";
@@ -24,6 +27,7 @@ import { createMarbleStyles } from "../render/marbleStyles";
 import type { CameraMode, SelectionMode } from "../race/types";
 import "../styles/course.css";
 
+const courseModuleIds = MODULE_IDS.filter((id) => COURSE_OBSTACLES.includes(id));
 const ModuleTuningPanel = import.meta.env.DEV
   ? lazy(() =>
       import("./ModuleTuningPanel").then((module) => ({ default: module.ModuleTuningPanel })),
@@ -238,8 +242,11 @@ export function CoursePreview() {
         </label>
       </CourseControls>
       <section aria-label="Live Course" className="course-preview__stage">
-        <Canvas camera={{ fov: 42, position: [0, 0, 6] }} shadows="percentage">
-          <color attach="background" args={["#12171c"]} />
+        <Canvas dpr={[1, 1.25]} camera={{ fov: 42, position: [0, 0, 6] }}>
+          <Stats showPanel={0} />
+          <color attach="background" args={["#afc8d1"]} />
+          <fog attach="fog" args={["#afc8d1", 18, 58]} />
+          <hemisphereLight args={["#fff6de", "#637766", 1.1]} />
           <ambientLight intensity={0.8} />
           <directionalLight castShadow intensity={1.8} position={[4, 8, 6]} />
           {(activeSource !== "authored" || assets.state.status === "ready") && (
@@ -268,7 +275,11 @@ export function CoursePreview() {
       <section aria-label="Course overview" className="course-preview__overview">
         {import.meta.env.DEV && ModuleTuningPanel && (
           <Suspense fallback={<p>Loading tuning controls…</p>}>
-            <ModuleTuningPanel applied={appliedSettings} onApply={applySettings} />
+            <ModuleTuningPanel
+              moduleIds={courseModuleIds}
+              applied={appliedSettings}
+              onApply={applySettings}
+            />
           </Suspense>
         )}
         <CourseMinimap

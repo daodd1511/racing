@@ -15,10 +15,7 @@ import type { CourseConnector } from "./types";
 const GRAVITY_MAGNITUDE = Math.hypot(...SCALE.gravity);
 const SEGMENT_OVERLAP = SCALE.marbleRadius;
 const MINIMUM_HAIRPIN_REACH = SCALE.channelWidth / 2 + SCALE.marbleRadius * 4;
-// A row turn should read as part of the raceway, not a drop chute. The
-// centreline gains at least ten metres of horizontal travel per metre of
-// vertical drop, which caps the average turn grade at roughly 10%.
-export const HAIRPIN_REACH_PER_DROP = 5;
+export const HAIRPIN_REACH_PER_DROP = 3.5;
 // Same-row links change from a steep Module tangent to the Course's gentle
 // inter-Slot drop over a short distance. Coarse facets turn that continuous
 // curve into a sequence of collision ramps that visibly kick marbles.
@@ -32,7 +29,7 @@ const CONNECTOR_MATERIAL = Object.freeze({
   restitution: 0,
   friction: SCALE.defaultFriction,
 });
-const HAIRPIN_MATERIAL = Object.freeze({ restitution: 0, friction: 0.3 });
+
 const GOVERNOR_CLEARANCE = SCALE.marbleRadius * 6;
 
 export interface ConnectorRequest {
@@ -81,20 +78,33 @@ function routePoints(request: ConnectorRequest): readonly Vector3[] {
   const start = new ThreeVector3(...request.start.position);
   const end = new ThreeVector3(...request.end.position);
   if (startDirection.dot(endDirection) >= 0) {
-    let controlReach = start.distanceTo(end) / 3;
+    const seamLength = Math.min(
+      SCALE.marbleRadius * 5,
+      start.distanceTo(end) / 2.6,
+      (start.y - end.y) / (2 * Math.max(0.001, -startDirection.y - endDirection.y)),
+    );
+    const entrySamples = startDirection.y < 0 ? 1 : 0;
+    const exitSamples = endDirection.y < 0 ? 1 : 0;
+    const curveStart = start.clone().addScaledVector(startDirection, entrySamples * seamLength);
+    const curveEnd = end.clone().addScaledVector(endDirection, -exitSamples * seamLength);
+    let controlReach = curveStart.distanceTo(curveEnd) / 3;
     for (let attempt = 0; attempt < 12; attempt += 1) {
-      const firstControl = start.clone().add(startDirection.clone().multiplyScalar(controlReach));
-      const secondControl = end.clone().sub(endDirection.clone().multiplyScalar(controlReach));
+      const firstControl = curveStart
+        .clone()
+        .add(startDirection.clone().multiplyScalar(controlReach));
+      const secondControl = curveEnd.clone().sub(endDirection.clone().multiplyScalar(controlReach));
       const route = Array.from({ length: LINK_SAMPLES + 1 }, (_, index): Vector3 => {
-        const t = index / LINK_SAMPLES;
+        if (index === 0) return vector(start);
+        if (index === LINK_SAMPLES) return vector(end);
+        const t = (index - entrySamples) / (LINK_SAMPLES - entrySamples - exitSamples);
         const inverse = 1 - t;
         return vector(
-          start
+          curveStart
             .clone()
             .multiplyScalar(inverse ** 3)
             .add(firstControl.clone().multiplyScalar(3 * inverse * inverse * t))
             .add(secondControl.clone().multiplyScalar(3 * inverse * t * t))
-            .add(end.clone().multiplyScalar(t ** 3)),
+            .add(curveEnd.clone().multiplyScalar(t ** 3)),
         );
       });
       if (route.every((point, index) => index === 0 || point[1] < route[index - 1][1])) {
@@ -108,15 +118,15 @@ function routePoints(request: ConnectorRequest): readonly Vector3[] {
   const drop = start.y - end.y;
   const turnReach = Math.max(MINIMUM_HAIRPIN_REACH, drop * HAIRPIN_REACH_PER_DROP);
   const outwardSign = Math.sign(startDirection.x) || 1;
-  const depthReach = drop * 0.75;
+  const sharedDepth = Math.abs(end.z - start.z) < 0.001;
   const planarRoute = Array.from({ length: HAIRPIN_SAMPLES + 1 }, (_, index): Vector3 => {
     const t = index / HAIRPIN_SAMPLES;
     return [
       start.x + (end.x - start.x) * t + outwardSign * turnReach * Math.sin(Math.PI * t),
       0,
       start.z +
-        (end.z - start.z) * t +
-        depthReach * Math.sin(2 * Math.PI * t) * Math.sin(Math.PI * t) ** 2,
+        ((end.z - start.z) * (1 - Math.cos(Math.PI * t))) / 2 +
+        (sharedDepth ? drop * 0.75 * Math.sin(2 * Math.PI * t) * Math.sin(Math.PI * t) ** 2 : 0),
     ];
   });
   const planarDistances = [0];
@@ -129,14 +139,20 @@ function routePoints(request: ConnectorRequest): readonly Vector3[] {
   }
   const planarLength = planarDistances.at(-1)!;
 
-  // Tie descent to distance travelled along the curve. The old linear-t
-  // descent became steep around the turn apex, where horizontal motion per
-  // sample is smallest even though t keeps advancing at the same rate.
-  return planarRoute.map((point, index): Vector3 => [
-    point[0],
-    start.y - drop * (planarDistances[index] / planarLength),
-    point[2],
-  ]);
+  const meanGrade = drop / planarLength;
+  const relativeGrade = (tangent: ThreeVector3) =>
+    Math.min(1.45, Math.max(0.65, -tangent.y / (Math.hypot(tangent.x, tangent.z) * meanGrade)));
+  const entryGrade = relativeGrade(startDirection);
+  const exitGrade = relativeGrade(endDirection);
+
+  // Bound endpoint grades so the middle of a turn keeps a rolling descent.
+  return planarRoute.map(([x, , z], index): Vector3 => {
+    const t = planarDistances[index] / planarLength;
+    const remaining = 1 - t;
+    const descent =
+      t * t * (3 - 2 * t) + entryGrade * t * remaining ** 2 - exitGrade * t * t * remaining;
+    return [x, start.y - drop * descent, z];
+  });
 }
 
 function physicalSegments(
@@ -257,11 +273,7 @@ export function buildCourseConnector(request: ConnectorRequest): CourseConnector
     (request.incomingSpeed * request.incomingSpeed) / (2 * GRAVITY_MAGNITUDE) +
       SCALE.marbleRadius * 2,
   );
-  const channel = buildChannel(
-    physicalSegments(route, railHeight),
-    isHairpin ? HAIRPIN_MATERIAL : CONNECTOR_MATERIAL,
-    request.id,
-  );
+  const channel = buildChannel(physicalSegments(route, railHeight), CONNECTOR_MATERIAL, request.id);
   // The open swept mesh removes the old closed hairpin roof, while the
   // zero-restitution track material prevents sampled surface normals from
   // becoming visible rebound kicks.
@@ -271,7 +283,7 @@ export function buildCourseConnector(request: ConnectorRequest): CourseConnector
     request.end,
     railHeight,
     `${request.id}-continuous-channel`,
-    isHairpin ? HAIRPIN_MATERIAL : CONNECTOR_MATERIAL,
+    CONNECTOR_MATERIAL,
   );
   const extraBounds = [smoothChannel.bounds];
   const bounds = extraBounds.reduce(

@@ -2,7 +2,7 @@ import { Quaternion as ThreeQuaternion, Vector3 as ThreeVector3 } from "three";
 
 import { SCALE } from "../../race/scale";
 import type { Vector3 } from "../../race/types";
-import { buildChannel } from "../geometry/channel";
+import { buildChannel, floorContactShape, FLOOR_THICKNESS } from "../geometry/channel";
 import { sweepProfileToMesh, sweepProfileToPlates } from "../geometry/sweep";
 import type {
   ColliderSpec,
@@ -41,12 +41,8 @@ const PARAM_SCHEMA: ParamSchema = Object.freeze({
     {
       kind: "number",
       key: "amplitude",
-      label: "Amplitude (m)",
-      // Kept below `grade * wavelength / (2π)` at every slider extreme,
-      // so the entry tangent stays downhill. A stationary marble at the
-      // first sine sample otherwise rolls back out of the Module instead of
-      // entering the first hump.
-      min: 0.006,
+      label: "First crest (+) or dip (−), m",
+      min: -0.04,
       max: 0.016,
       step: 0.001,
       default: DEFAULT_PARAMS.amplitude,
@@ -153,11 +149,12 @@ function boundsFor(colliders: readonly ColliderSpec[]): Spec["footprint"]["bound
  * span, which is what the centreline generator uses. */
 function centrelineSegmentCount(params: WhoopsParams): number {
   const waveNumber = (Math.PI * 2) / params.wavelength;
-  const minimumRadius = 1 / (params.amplitude * waveNumber * waveNumber);
+  if (params.amplitude === 0) return COLLIDER_SEGMENTS_REQUEST;
+  const minimumRadius = 1 / (Math.abs(params.amplitude) * waveNumber * waveNumber);
   const maxSagitta = SCALE.marbleRadius * MAX_SAGITTA_FRACTION_OF_MARBLE_RADIUS;
   const maximumArcSpan =
     2 * minimumRadius * Math.acos(Math.max(-1, 1 - Math.min(2, maxSagitta / minimumRadius)));
-  const maximumSlope = params.grade + params.amplitude * waveNumber;
+  const maximumSlope = params.grade + Math.abs(params.amplitude) * waveNumber;
   const maximumZSpan = maximumArcSpan / Math.sqrt(1 + maximumSlope * maximumSlope);
 
   return Math.max(COLLIDER_SEGMENTS_REQUEST, Math.ceil(params.length / maximumZSpan));
@@ -211,11 +208,29 @@ function buildSpec(params: WhoopsParams): Spec {
       id: "whoops-floor",
       shape: sweepProfileToMesh(centreline, params.width),
       material: FLOOR_VISUAL_MATERIAL,
-      position: [0, 0, 0],
+      position: [0, params.amplitude < 0 ? FLOOR_THICKNESS / 2 : 0, 0],
       rotation: [0, 0, 0, 1],
     },
   ];
-  const colliders = [...rails, ...plateColliders];
+  const closedParts = [...rails, ...plateColliders];
+  const colliders =
+    params.amplitude < 0
+      ? [
+          ...rails,
+          ...plateColliders.map((plate) => {
+            if (plate.shape.kind !== "cuboid") return plate;
+            return {
+              ...plate,
+              position: [
+                plate.position[0],
+                plate.position[1] + FLOOR_THICKNESS / 2,
+                plate.position[2],
+              ] as Vector3,
+              shape: floorContactShape(plate.shape.halfExtents),
+            };
+          }),
+        ]
+      : closedParts;
 
   return {
     colliders,
@@ -225,7 +240,7 @@ function buildSpec(params: WhoopsParams): Spec {
       entry: railChannel.entry,
       exit: railChannel.exit,
       route: centreline,
-      bounds: boundsFor(colliders),
+      bounds: boundsFor(closedParts),
     },
   };
 }

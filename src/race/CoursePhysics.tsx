@@ -7,7 +7,7 @@ import { CourseRaceRuntime } from "./CourseRaceRuntime";
 import { INITIAL_FIXED_STEP_BACKLOG, advanceFixedStepBacklog } from "./fixedStepBacklog";
 import type { RaceContactEvent, RaceOutcome, RaceRequest, RaceSnapshot } from "./liveTypes";
 
-const MAXIMUM_STEPS_PER_FRAME = 8;
+const MAXIMUM_STEPS_PER_FRAME = 3;
 export const LIVE_RACE_PLAYBACK_RATE = 1;
 let rapierReady: Promise<void> | null = null;
 
@@ -70,7 +70,7 @@ export function CoursePhysics({
 
     const advance = advanceFixedStepBacklog(
       backlogRef.current,
-      deltaSeconds * LIVE_RACE_PLAYBACK_RATE,
+      Math.min(deltaSeconds * LIVE_RACE_PLAYBACK_RATE, MAXIMUM_STEPS_PER_FRAME / 60),
       MAXIMUM_STEPS_PER_FRAME,
     );
     backlogRef.current = advance.backlog;

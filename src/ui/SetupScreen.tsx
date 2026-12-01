@@ -125,7 +125,7 @@ function ModeOption({
 export function SetupScreen({
   roster,
   selectionMode,
-  cameraMode = "broadcast",
+  cameraMode = "close-up",
   onRosterChange,
   onSelectionModeChange,
   onCameraModeChange,
@@ -237,17 +237,17 @@ export function SetupScreen({
                 <div className="setup-screen__mode-options">
                   <CameraOption
                     cameraMode={cameraMode}
-                    detail="Elevated view with more Course visible."
-                    mode="broadcast"
-                    onCameraModeChange={onCameraModeChange}
-                    title="Broadcast"
-                  />
-                  <CameraOption
-                    cameraMode={cameraMode}
                     detail="Track-level view directly above the marbles."
                     mode="close-up"
                     onCameraModeChange={onCameraModeChange}
                     title="Close up"
+                  />
+                  <CameraOption
+                    cameraMode={cameraMode}
+                    detail="Elevated view with more Course visible."
+                    mode="broadcast"
+                    onCameraModeChange={onCameraModeChange}
+                    title="Broadcast"
                   />
                 </div>
               </fieldset>

@@ -7,7 +7,6 @@ import { createSeededRandom, deriveRaceSeed } from "../race/random";
 import { enumerateRoleSelections } from "./arc";
 import { assembleCourse, assembleCourseFromRoleSelection } from "./assembleCourse";
 import { courseParamValues, COURSE_MODULES } from "./courseModules";
-import { BOARD } from "./board";
 import { stepCourse } from "./stepCourse";
 
 function expectDeepFrozen(value: unknown): void {
@@ -36,15 +35,15 @@ describe("assembleCourse", () => {
     (_index, selection) => {
       const course = assembleCourseFromRoleSelection(17, selection);
 
-      expect(course.board).toBe(BOARD);
-      expect(course.modules).toHaveLength(22);
-      expect(course.connectors).toHaveLength(23);
-      expect(course.checkpoints).toHaveLength(24);
+      expect(course.board.rows).toBe(4);
+      expect(course.modules).toHaveLength(28);
+      expect(course.connectors).toHaveLength(29);
+      expect(course.checkpoints).toHaveLength(30);
       expect(course.route[0]).toEqual(course.entry.position);
       expect(course.route.at(-1)).toEqual(course.exit.position);
       expect(
         course.modules.filter(({ role }) => role === "accel").map(({ moduleId }) => moduleId),
-      ).toEqual(Array(12).fill(selection.accel));
+      ).toEqual([]);
       expect(course.checkpoints.map(({ routeDistance }) => routeDistance)).toEqual(
         course.checkpoints
           .map(({ routeDistance }) => routeDistance)
@@ -80,23 +79,32 @@ describe("assembleCourse", () => {
 });
 
 it("keeps tuned Course defaults and inventory in the catalog", () => {
-  expect(COURSE_MODULES.map(({ id }) => id)).toEqual(["chute", "pin-field", "staircase", "whoops"]);
+  expect(COURSE_MODULES.map(({ id }) => id)).toEqual([
+    "chute",
+    "pin-field",
+    "staircase",
+    "whoops",
+    "switchback-fork",
+    "spillway-bowl",
+  ]);
   const defaults = (id: string) =>
     courseParamValues(ALL_MODULES.find((module) => module.id === id)!);
   expect(defaults("chute").grade).toBe(0.12);
   expect(defaults("pin-field").courseGrade).toBe(0.12);
-  expect(defaults("staircase")).toMatchObject({ stepCount: 10, tread: 0.2, riseHeight: 0.048 });
+  expect(defaults("staircase")).toMatchObject({ stepCount: 6, tread: 0.48, riseHeight: 0.024 });
   expect(defaults("whoops")).toMatchObject({
-    amplitude: 0.016,
-    grade: 0.12,
-    length: 2.4,
-    wavelength: 0.4,
+    amplitude: -0.04,
+    grade: 0.055,
+    length: 3.3,
+    wavelength: 1.65,
   });
   const ids = assembleCourse(7).modules.map(({ moduleId }) => moduleId);
-  expect(ids.filter((id) => id === "chute")).toHaveLength(12);
-  expect(ids.filter((id) => id === "pin-field")).toHaveLength(4);
-  expect(ids.filter((id) => id === "whoops")).toHaveLength(3);
-  expect(ids.filter((id) => id === "staircase")).toHaveLength(3);
+  expect(ids.filter((id) => id === "chute")).toHaveLength(0);
+  expect(ids.filter((id) => id === "whoops")).toHaveLength(4);
+  expect(ids.filter((id) => id === "staircase")).toHaveLength(4);
+  expect(
+    ids.filter((id) => ["pin-field", "switchback-fork", "spillway-bowl"].includes(id)),
+  ).toHaveLength(20);
 });
 
 it("reassembles every authored instance, Board, Cells and connectors from shared settings", async () => {
@@ -105,8 +113,8 @@ it("reassembles every authored instance, Board, Cells and connectors from shared
   const baseline = assembleCourse(7, { settings });
   const edited = {
     ...settings,
-    chute: { ...settings.chute, length: 1.1 },
-    staircase: { ...settings.staircase, stepCount: 6 },
+    whoops: { ...settings.whoops, length: 2.8 },
+    staircase: { ...settings.staircase, stepCount: 5 },
   };
   const course = assembleCourse(7, { settings: edited });
   expect(course.modules.map((module) => module.moduleId)).toEqual(
@@ -114,8 +122,8 @@ it("reassembles every authored instance, Board, Cells and connectors from shared
   );
   expect(
     course.modules
-      .filter((module) => module.moduleId === "chute")
-      .every((module) => module.params.length === 1.1),
+      .filter((module) => module.moduleId === "whoops")
+      .every((module) => module.params.length === 2.8),
   ).toBe(true);
   expect(course.board).not.toEqual(baseline.board);
   expect(course.route).not.toEqual(baseline.route);

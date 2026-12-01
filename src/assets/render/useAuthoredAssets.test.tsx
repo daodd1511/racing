@@ -39,13 +39,13 @@ it("blocks failed loading, retries only the failed package, and shares normalize
     expect(hook.result.current.state).toEqual({ status: "error", message: "test network failure" }),
   );
   expect(() => getAuthoredMesh("chute", "floor")).toThrow("not loaded");
-  expect(loader).toHaveBeenCalledTimes(7);
+  expect(loader).toHaveBeenCalledTimes(ASSET_IDS.length);
   failChute = false;
   await act(async () => {
     await hook.result.current.retry();
   });
   expect(hook.result.current.state).toEqual({ status: "ready" });
-  expect(loader).toHaveBeenCalledTimes(8);
+  expect(loader).toHaveBeenCalledTimes(ASSET_IDS.length + 1);
   for (const id of ASSET_IDS)
     for (const visual of loadAuthoredAsset(id).visuals) {
       expect(visual.shape.kind).toBe("trimesh");
@@ -74,5 +74,5 @@ it("blocks failed loading, retries only the failed package, and shares normalize
   expect(second.result.current.state.status).toBe("ready");
   expect(getAuthoredMesh("chute", "floor").geometry).toBe(cached);
   expect(dispose).not.toHaveBeenCalled();
-  expect(loader).toHaveBeenCalledTimes(8);
+  expect(loader).toHaveBeenCalledTimes(ASSET_IDS.length + 1);
 });

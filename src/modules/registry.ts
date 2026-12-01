@@ -1,10 +1,12 @@
+import { loadAuthoredAsset } from "../assets/catalog";
+import { buildAuthoredSpec } from "../assets/buildAuthoredSpec";
+import { stepRotatingSpec } from "./stepRotatingSpec";
 import { chute } from "./chute";
 import { defaultParamValues, type ParamValues } from "./params";
 import { pinField } from "./pinField";
 import { staircase } from "./staircase";
 import type { KinematicTransform, ModuleDefinition, ModuleMeta, Role, Spec } from "./types";
 import { whoops } from "./whoops";
-import { SCALE } from "../race/scale";
 
 export const COURSE_GRADE = 0.12;
 
@@ -59,13 +61,45 @@ function toRegisteredModule<P>(
 export const ALL_MODULES: readonly RegisteredModule[] = [
   toRegisteredModule(chute, { grade: COURSE_GRADE }),
   toRegisteredModule(pinField, { courseGrade: COURSE_GRADE }),
-  toRegisteredModule(staircase, { stepCount: 10, tread: 0.2, riseHeight: SCALE.marbleRadius * 3 }),
+  toRegisteredModule(staircase, { stepCount: 6, tread: 0.48, riseHeight: 0.048 }),
   toRegisteredModule(whoops, {
-    amplitude: SCALE.marbleRadius,
-    grade: COURSE_GRADE,
-    length: 2.4,
-    wavelength: 0.4,
+    amplitude: -0.012,
+    grade: 0.065,
+    length: 3.3,
+    wavelength: 1.65,
   }),
+  toRegisteredModule(
+    {
+      id: "switchback-fork",
+      buildSpec: () => {
+        const spec = buildAuthoredSpec(loadAuthoredAsset("switchback-fork"));
+        return {
+          ...spec,
+          visuals: spec.visuals.map(({ authored: _authored, ...visual }) => visual),
+        };
+      },
+      role: "shuffle",
+      meta: { name: "Switchback fork", params: { fields: [] } },
+      step: (spec, seconds) => stepRotatingSpec(spec, 0.53 * Math.sin(seconds * Math.PI)),
+    },
+    {},
+  ),
+  toRegisteredModule(
+    {
+      id: "spillway-bowl",
+      buildSpec: () => {
+        const spec = buildAuthoredSpec(loadAuthoredAsset("spillway-bowl"));
+        return {
+          ...spec,
+          visuals: spec.visuals.map(({ authored: _authored, ...visual }) => visual),
+        };
+      },
+      role: "shuffle",
+      meta: { name: "Spillway bowl", params: { fields: [] } },
+      step: () => [],
+    },
+    {},
+  ),
 ];
 
 export function modulesByRole(role: Role): readonly RegisteredModule[] {

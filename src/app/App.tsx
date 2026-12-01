@@ -94,7 +94,7 @@ export function App({
     createInitialSession(activeStore.load()),
   );
   const [muted, setMuted] = useState(true);
-  const [cameraMode, setCameraMode] = useState<CameraMode>("broadcast");
+  const [cameraMode, setCameraMode] = useState<CameraMode>("close-up");
   const audioRef = useRef<RaceAudio | null>(null);
   const snapshotRef = useRef<RaceSnapshot | null>(null);
   const terminalSeedRef = useRef<number | null>(null);
@@ -264,7 +264,6 @@ export function App({
         {session.revealVisible ? (
           <ResultPanel
             finalRanking={session.record.finalRanking}
-            finishOrder={session.record.finishOrder}
             onNewRace={handleNewRace}
             request={session.request}
             selectedMarbleIndex={session.record.selectedMarbleIndex}

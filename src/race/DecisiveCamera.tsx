@@ -35,7 +35,7 @@ const START_CLOSE_UP_LOOK_AHEAD_CELLS = 8;
 // camera visibly trail the marble. The previous low rates compounded target
 // and camera damping into roughly a half-second of perceived input lag.
 const TARGET_DAMPING = 12;
-const TARGET_SWITCH_DAMPING = 0;
+const TARGET_SWITCH_DAMPING = 7;
 const TARGET_SWITCH_SECONDS = 0.8;
 // Rankings can alternate every physics snapshot when two marbles run side by
 // side. Require one candidate to remain decisive before moving the camera;
@@ -216,6 +216,14 @@ export function DecisiveCamera({
           trackedMarbleIndexRef.current !== null &&
           trackedMarbleIndexRef.current !== marble.marbleIndex
         ) {
+          const distance = targetRef.current.distanceTo(
+            desiredPositionRef.current.set(...marble.position),
+          );
+          if (mode === "close-up" && distance > course.board.cellPitch * 10) {
+            targetRef.current.set(...marble.position);
+            forwardRef.current.set(...marble.forward).normalize();
+            initializedRef.current = false;
+          }
           targetSwitchSecondsRef.current = TARGET_SWITCH_SECONDS;
           pendingMarbleIndexRef.current = null;
           pendingMarbleSecondsRef.current = 0;

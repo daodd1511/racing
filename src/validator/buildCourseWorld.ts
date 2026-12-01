@@ -6,6 +6,7 @@ import {
 } from "three";
 
 import type { Course } from "../course/types";
+import { RAIL_HEIGHT } from "../modules/geometry/channel";
 import type { Anchor, ColliderSpec, Spec } from "../modules/types";
 import { SCALE } from "../race/scale";
 import { startPositionInCourse, type StartAssignment } from "../race/startAssignment";
@@ -14,7 +15,7 @@ import { buildWorld } from "./buildWorld";
 
 const CHECKPOINT_SENSOR_PREFIX = "course-checkpoint";
 const MARBLE_PREFIX = "marble";
-const SENSOR_HALF_HEIGHT = SCALE.marbleRadius * 5;
+const SENSOR_HALF_HEIGHT = RAIL_HEIGHT / 2 + SCALE.marbleRadius;
 const SENSOR_HALF_DEPTH = SCALE.marbleRadius * 4;
 const MATERIAL = Object.freeze({
   restitution: SCALE.defaultRestitution,

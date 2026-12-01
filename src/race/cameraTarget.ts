@@ -15,7 +15,11 @@ interface RouteProjection {
   readonly segmentIndex: number;
 }
 
+const distanceCache = new WeakMap<readonly Vector3[], readonly number[]>();
+
 function routeDistances(route: readonly Vector3[]): readonly number[] {
+  const cached = distanceCache.get(route);
+  if (cached) return cached;
   const distances = [0];
   for (let index = 1; index < route.length; index += 1) {
     const start = route[index - 1];
@@ -24,6 +28,7 @@ function routeDistances(route: readonly Vector3[]): readonly number[] {
       distances[index - 1] + Math.hypot(end[0] - start[0], end[1] - start[1], end[2] - start[2]),
     );
   }
+  distanceCache.set(route, distances);
   return distances;
 }
 

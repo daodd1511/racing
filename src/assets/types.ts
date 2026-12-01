@@ -13,12 +13,16 @@ export const ASSET_IDS = [
   "start",
   "finish",
   "marble",
+  "switchback-fork",
+  "spillway-bowl",
 ] as const;
 export type AssetId = (typeof ASSET_IDS)[number];
 export interface ModuleSettings {
   readonly chute: ChuteParams;
   readonly "pin-field": Required<PinFieldParams>;
   readonly staircase: StaircaseParams;
+  readonly "switchback-fork": Readonly<Record<string, never>>;
+  readonly "spillway-bowl": Readonly<Record<string, never>>;
   readonly whoops: WhoopsParams;
 }
 export type ModuleId = keyof ModuleSettings;

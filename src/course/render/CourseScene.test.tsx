@@ -82,13 +82,13 @@ describe("CourseScene", () => {
 
     expect(initialStaticRenders).toBeGreaterThan(0);
     expect(renderCounts.board).toBe(1);
-    expect(renderCounts.movingSpecs).toBe(1);
+    expect(renderCounts.movingSpecs).toBe(2);
 
     view.rerender(<CourseScene course={course} snapshot={snapshot(2)} />);
 
     expect(renderCounts.staticSpecs).toBe(initialStaticRenders);
     expect(renderCounts.board).toBe(1);
-    expect(renderCounts.movingSpecs).toBe(2);
+    expect(renderCounts.movingSpecs).toBe(4);
   });
 });
 

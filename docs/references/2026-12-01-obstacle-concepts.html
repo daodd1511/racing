@@ -1,37 +1,606 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Six ways to change the lead</title><style>
-:root{color-scheme:light dark;--bg:#f7f9fb;--surface:#fff;--fg:#132630;--muted:#48606a;--accent:#096c65;--soft:#e9f3f0;--border:#b9c9cc}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.5 system-ui,sans-serif}main{max-width:1360px;margin:auto;padding:clamp(18px,4vw,64px)}h1,h2,.view,svg text{font-family:ui-monospace,Menlo,monospace}h1{letter-spacing:-.065em;font-size:clamp(36px,5vw,72px);line-height:1.04;margin:0 0 15px}header{border-top:6px solid var(--accent);padding:28px 0 18px}header p{max-width:870px;margin:0}section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}article{border:1px solid var(--border);background:var(--surface);padding:20px;display:flex;flex-direction:column}h2{margin:0;font-size:clamp(18px,1.8vw,28px);letter-spacing:-.055em}.view,small{color:var(--muted);font-size:13px}.view{text-transform:uppercase;letter-spacing:.08em;margin:4px 0 12px}svg{width:100%;background:var(--soft);border-radius:3px}.edge,.path,.alt{fill:none;stroke-linecap:round;stroke-linejoin:round}.edge{stroke:var(--fg);stroke-width:4}.path,.alt{stroke:var(--accent);stroke-width:2.5;stroke-dasharray:5 4}.alt{stroke-width:1.8;stroke-dasharray:2 4}svg text{fill:var(--fg);font-size:12px}.marble{fill:var(--accent);stroke:var(--surface);stroke-width:2}article p{margin:12px 0}article footer{margin-top:auto;padding-top:10px;border-top:1px solid var(--border);font-size:15px}aside{margin:20px 0 10px;padding:14px 20px;border-left:4px solid var(--accent);background:var(--soft)}@media(max-width:980px){section{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){section{grid-template-columns:1fr}}@media(prefers-color-scheme:dark){:root{--bg:#0d1921;--surface:#162630;--fg:#eff5f5;--muted:#b3c5c9;--accent:#70e3ce;--soft:#193632;--border:#40565b}}@media print{main{padding:0}section{grid-template-columns:repeat(2,1fr)}article{break-inside:avoid}body{font-size:12px}svg{max-height:120px}}
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Six ways to change the lead</title
+  ><style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f7f9fb;
+      --surface: #fff;
+      --fg: #132630;
+      --muted: #48606a;
+      --accent: #096c65;
+      --soft: #e9f3f0;
+      --border: #b9c9cc;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font:
+        17px/1.5 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1360px;
+      margin: auto;
+      padding: clamp(18px, 4vw, 64px);
+    }
+    h1,
+    h2,
+    .view,
+    svg text {
+      font-family: ui-monospace, Menlo, monospace;
+    }
+    h1 {
+      letter-spacing: -0.065em;
+      font-size: clamp(36px, 5vw, 72px);
+      line-height: 1.04;
+      margin: 0 0 15px;
+    }
+    header {
+      border-top: 6px solid var(--accent);
+      padding: 28px 0 18px;
+    }
+    header p {
+      max-width: 870px;
+      margin: 0;
+    }
+    section {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    article {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+    }
+    h2 {
+      margin: 0;
+      font-size: clamp(18px, 1.8vw, 28px);
+      letter-spacing: -0.055em;
+    }
+    .view,
+    small {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .view {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin: 4px 0 12px;
+    }
+    svg {
+      width: 100%;
+      background: var(--soft);
+      border-radius: 3px;
+    }
+    .edge,
+    .path,
+    .alt {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .edge {
+      stroke: var(--fg);
+      stroke-width: 4;
+    }
+    .path,
+    .alt {
+      stroke: var(--accent);
+      stroke-width: 2.5;
+      stroke-dasharray: 5 4;
+    }
+    .alt {
+      stroke-width: 1.8;
+      stroke-dasharray: 2 4;
+    }
+    svg text {
+      fill: var(--fg);
+      font-size: 12px;
+    }
+    .marble {
+      fill: var(--accent);
+      stroke: var(--surface);
+      stroke-width: 2;
+    }
+    article p {
+      margin: 12px 0;
+    }
+    article footer {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 15px;
+    }
+    aside {
+      margin: 20px 0 10px;
+      padding: 14px 20px;
+      border-left: 4px solid var(--accent);
+      background: var(--soft);
+    }
+    @media (max-width: 980px) {
+      section {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 640px) {
+      section {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1921;
+        --surface: #162630;
+        --fg: #eff5f5;
+        --muted: #b3c5c9;
+        --accent: #70e3ce;
+        --soft: #193632;
+        --border: #40565b;
+      }
+    }
+    @media print {
+      main {
+        padding: 0;
+      }
+      section {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      article {
+        break-inside: avoid;
+      }
+      body {
+        font-size: 12px;
+      }
+      svg {
+        max-height: 120px;
+      }
+    }
 
-button{color:var(--accent);background:var(--surface);border:1px solid var(--accent);border-radius:4px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer}.routes{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:8px 0}.routes small{font-size:12px}.path{stroke:var(--muted);stroke-dasharray:none}.alt{stroke-width:2.5;stroke-dasharray:4 4}.edge{stroke-width:3}.glyph{font:bold 11px system-ui;fill:var(--surface)}svg{display:block}article footer{margin-top:auto}button:focus-visible{outline:3px solid var(--accent)}@media print{button{display:none}}
-</style><main><header><h1>Six ways to change the lead</h1><p>Marble A enters first. Follow marble B to see where it can pass and whether that pass could change the finish.</p></header><p class="view">Travel left to right · A follows the solid line · B follows the dashed line</p><section>
-<article><h2>Switchback fork</h2><div class="view">Timing · Top view</div><svg viewBox="0 0 320 158" role="img" aria-label="A swinging tongue sends the leader around a long bend. It swings back before the chaser arrives, opening the direct lane."><path class="edge" d="M74 80 Q120 8 178 37 T248 79 M77 87 Q165 110 246 85"/><path class="edge" d="M58 80 l21 -14"><animateTransform attributeName="transform" type="rotate" values="0 58 80;0 58 80;43 58 80;43 58 80" keyTimes="0;.22;.38;1" dur="4s" fill="freeze"/></path>
-<path class="path" d="M16 78 L67 78 C104 77 102 18 161 18 S218 70 254 74 L305 74"/><g><circle r="8" fill="var(--muted)"/><text class="glyph" text-anchor="middle" y="4">A</text><animateMotion path="M16 78 L67 78 C104 77 102 18 161 18 S218 70 254 74 L305 74" dur="4s" keyTimes="0;.20;.45;.72;1" keyPoints="0;.25;.49;.72;1" calcMode="linear" fill="freeze"/></g>
-<path class="alt" d="M16 92 L72 92 Q157 90 247 92 L305 92"/><g><circle r="8" fill="var(--accent)"/><text class="glyph" text-anchor="middle" y="4">B</text><animateMotion path="M16 92 L72 92 Q157 90 247 92 L305 92" dur="4s" keyTimes="0;.12;.37;.82;1" keyPoints="0;0;.34;1;1" calcMode="linear" fill="freeze"/></g>
-</svg><div class="routes"><small>A enters first · B exits first</small><button type="button" aria-label="Replay Switchback fork">Replay pass</button></div><p>A swinging tongue sends the leader around a long bend. It swings back before the chaser arrives, opening the direct lane.</p><footer><strong>Prototype test</strong><br>Sweep arrival gaps and tongue phase. Can either starting side get the shortcut?</footer></article>
-<article><h2>Spillway bowl</h2><div class="view">Capture and release · Top view</div><svg viewBox="0 0 320 158" role="img" aria-label="The leader enters tangentially and circles the rim. The chaser enters closer to the center, drops through the drain, and reaches the lower chute first."><path class="edge" d="M52 70 C62 5 209 1 224 62 S165 140 95 128 Q54 119 49 93 M150 73 q12 -12 24 0 q-12 12 -24 0"/>
-<path class="path" d="M16 72 C73 74 79 19 146 20 C233 21 242 111 157 119 C79 126 60 52 119 42 C184 31 202 73 163 74 Q202 106 238 99 L305 99"/><g><circle r="8" fill="var(--muted)"/><text class="glyph" text-anchor="middle" y="4">A</text><animateMotion path="M16 72 C73 74 79 19 146 20 C233 21 242 111 157 119 C79 126 60 52 119 42 C184 31 202 73 163 74 Q202 106 238 99 L305 99" dur="4s" keyTimes="0;.20;.45;.72;1" keyPoints="0;.25;.49;.72;1" calcMode="linear" fill="freeze"/></g>
-<path class="alt" d="M16 92 Q88 107 129 84 L161 77 Q200 109 239 105 L305 105"/><g><circle r="8" fill="var(--accent)"/><text class="glyph" text-anchor="middle" y="4">B</text><animateMotion path="M16 92 Q88 107 129 84 L161 77 Q200 109 239 105 L305 105" dur="4s" keyTimes="0;.12;.37;.82;1" keyPoints="0;0;.34;1;1" calcMode="linear" fill="freeze"/></g>
-</svg><div class="routes"><small>A enters first · B exits first</small><button type="button" aria-label="Replay Spillway bowl">Replay pass</button></div><p>The leader enters tangentially and circles the rim. The chaser enters closer to the center, drops through the drain, and reaches the lower chute first.</p><footer><strong>Prototype test</strong><br>Does a slow marble always drain, and can either entry line produce the longer orbit?</footer></article>
-<article><h2>Gap jump with a catch lane</h2><div class="view">Entry speed · Side view</div><svg viewBox="0 0 320 158" role="img" aria-label="The leader clips the near lip and drops onto the lower return ramp. A faster chaser clears the gap and stays on the upper shortcut."><path class="edge" d="M13 55 H91 L109 49 M170 62 H232 L279 93 H308 M102 91 Q150 137 197 120 L273 99"/>
-<path class="path" d="M16 48 L88 48 L106 43 Q117 45 129 100 Q167 132 205 110 L273 92 L305 92"/><g><circle r="8" fill="var(--muted)"/><text class="glyph" text-anchor="middle" y="4">A</text><animateMotion path="M16 48 L88 48 L106 43 Q117 45 129 100 Q167 132 205 110 L273 92 L305 92" dur="4s" keyTimes="0;.20;.45;.72;1" keyPoints="0;.25;.49;.72;1" calcMode="linear" fill="freeze"/></g>
-<path class="alt" d="M16 45 L88 45 L108 39 Q145 29 178 55 L233 55 L278 85 L305 85"/><g><circle r="8" fill="var(--accent)"/><text class="glyph" text-anchor="middle" y="4">B</text><animateMotion path="M16 45 L88 45 L108 39 Q145 29 178 55 L233 55 L278 85 L305 85" dur="4s" keyTimes="0;.12;.37;.82;1" keyPoints="0;0;.34;1;1" calcMode="linear" fill="freeze"/></g>
-</svg><div class="routes"><small>A enters first · B exits first</small><button type="button" aria-label="Replay Gap jump with a catch lane">Replay pass</button></div><p>The leader clips the near lip and drops onto the lower return ramp. A faster chaser clears the gap and stays on the upper shortcut.</p><footer><strong>Prototype test</strong><br>Can the lower ramp return a slow marble without a reset? Is clearing the gap plausible at Course speeds?</footer></article>
-<article><h2>Metering wheel</h2><div class="view">Traffic · Top view</div><svg viewBox="0 0 320 158" role="img" aria-label="A wheel admits marbles one pocket at a time in the inner lane. The leader just misses a pocket. The chaser takes the longer, open bypass."><path class="edge" d="M57 75 Q71 116 115 126 H188 Q222 124 244 84 M57 62 H262"/><g><circle cx="149" cy="52" r="17" class="edge"/><path class="edge" d="M149 22v17m0 26v17m-30 -30h17m26 0h17"/><animateTransform attributeName="transform" type="rotate" from="0 149 52" to="180 149 52" dur="4s" fill="freeze"/></g>
-<path class="path" d="M16 74 L96 74 Q122 71 133 67 Q152 91 177 72 L305 72"/><g><circle r="8" fill="var(--muted)"/><text class="glyph" text-anchor="middle" y="4">A</text><animateMotion path="M16 74 L96 74 Q122 71 133 67 Q152 91 177 72 L305 72" dur="4s" keyTimes="0;.20;.45;.72;1" keyPoints="0;.28;.30;.62;1" calcMode="linear" fill="freeze"/></g>
-<path class="alt" d="M16 91 Q47 91 71 115 Q103 151 183 138 Q218 134 249 94 L305 94"/><g><circle r="8" fill="var(--accent)"/><text class="glyph" text-anchor="middle" y="4">B</text><animateMotion path="M16 91 Q47 91 71 115 Q103 151 183 138 Q218 134 249 94 L305 94" dur="4s" keyTimes="0;.12;.37;.82;1" keyPoints="0;0;.34;1;1" calcMode="linear" fill="freeze"/></g>
-</svg><div class="routes"><small>A enters first · B exits first</small><button type="button" aria-label="Replay Metering wheel">Replay pass</button></div><p>A wheel admits marbles one pocket at a time in the inner lane. The leader just misses a pocket. The chaser takes the longer, open bypass.</p><footer><strong>Prototype test</strong><br>Can the bypass beat a missed pocket while an immediately admitted marble still wins?</footer></article>
-<article><h2>Counterweighted tipping tray</h2><div class="view">Pack interaction · Side view</div><svg viewBox="0 0 320 158" role="img" aria-label="The leader rolls onto the tray and tips it toward a lower return. The chaser arrives after the tray rebounds and crosses the upper bridge."><path class="edge" d="M14 57 H85 M170 57 H233 L276 86 H306 M99 96 Q162 142 214 111 L271 93 M120 74 l8 -10 8 10 Z"/><path class="edge" d="M86 56h82"><animateTransform attributeName="transform" type="rotate" values="0 128 56;0 128 56;24 128 56;24 128 56;0 128 56;0 128 56" keyTimes="0;.18;.30;.38;.49;1" dur="4s" fill="freeze"/></path>
-<path class="path" d="M16 49 L86 49 L147 75 Q158 119 187 116 Q221 111 274 87 L305 87"/><g><circle r="8" fill="var(--muted)"/><text class="glyph" text-anchor="middle" y="4">A</text><animateMotion path="M16 49 L86 49 L147 75 Q158 119 187 116 Q221 111 274 87 L305 87" dur="4s" keyTimes="0;.20;.45;.72;1" keyPoints="0;.25;.49;.72;1" calcMode="linear" fill="freeze"/></g>
-<path class="alt" d="M16 47 L86 47 L173 49 L234 49 L277 79 L305 79"/><g><circle r="8" fill="var(--accent)"/><text class="glyph" text-anchor="middle" y="4">B</text><animateMotion path="M16 47 L86 47 L173 49 L234 49 L277 79 L305 79" dur="4s" keyTimes="0;.12;.37;.82;1" keyPoints="0;0;.34;1;1" calcMode="linear" fill="freeze"/></g>
-</svg><div class="routes"><small>A enters first · B exits first</small><button type="button" aria-label="Replay Counterweighted tipping tray">Replay pass</button></div><p>The leader rolls onto the tray and tips it toward a lower return. The chaser arrives after the tray rebounds and crosses the upper bridge.</p><footer><strong>Prototype test</strong><br>Can a single marble trigger and clear the tray? Can a full pack pin it down?</footer></article>
-<article><h2>Rebound chamber</h2><div class="view">Impact angle · Top view</div><svg viewBox="0 0 320 158" role="img" aria-label="The leader hits a round bumper nearly head-on and rebounds uphill. The chaser grazes the shoulder and continues downhill through the open side."><path class="edge" d="M15 23 H305 M15 125 H305"/><circle class="edge" cx="149" cy="77" r="23"/>
-<path class="path" d="M16 78 L123 78 Q108 78 87 73 Q64 70 89 58 Q135 28 176 47 L245 77 L305 77"/><g><circle r="8" fill="var(--muted)"/><text class="glyph" text-anchor="middle" y="4">A</text><animateMotion path="M16 78 L123 78 Q108 78 87 73 Q64 70 89 58 Q135 28 176 47 L245 77 L305 77" dur="4s" keyTimes="0;.20;.45;.72;1" keyPoints="0;.25;.49;.72;1" calcMode="linear" fill="freeze"/></g>
-<path class="alt" d="M16 92 Q91 90 125 96 Q146 111 181 105 L239 93 L305 93"/><g><circle r="8" fill="var(--accent)"/><text class="glyph" text-anchor="middle" y="4">B</text><animateMotion path="M16 92 Q91 90 125 96 Q146 111 181 105 L239 93 L305 93" dur="4s" keyTimes="0;.12;.37;.82;1" keyPoints="0;0;.34;1;1" calcMode="linear" fill="freeze"/></g>
-</svg><div class="routes"><small>A enters first · B exits first</small><button type="button" aria-label="Replay Rebound chamber">Replay pass</button></div><p>The leader hits a round bumper nearly head-on and rebounds uphill. The chaser grazes the shoulder and continues downhill through the open side.</p><footer><strong>Prototype test</strong><br>Do impacts produce recoverable passes without trapping marbles between the bumper and rails?</footer></article>
-</section><aside><strong>Prototype the switchback fork and rebound chamber first.</strong> One changes the lead through timing, the other through collision angle. Add the spillway bowl for a sustained chase around the rim.</aside><p><strong>How to judge a result change.</strong> Run paired races with the same seed and starting grid. Replace only the candidate with a plain chute matching its anchors and drop. Record actual entry and exit order, changes to first and last finisher, starting-lane bias, stalls and recoveries.</p><small>Design basis · Course Arc, Course motion stepping, Validator metrics and shared marble scale. Reviewed 2026-12-01. Paths, timing and overtakes are illustrative. All six concepts await physical validation. The tipping tray would require a load-responsive hinge.</small></main><script>
-for(const card of document.querySelectorAll('article')){
- const drawing=card.querySelector('svg');
- drawing.pauseAnimations();
- drawing.setCurrentTime(0);
- card.querySelector('button').addEventListener('click',()=>{drawing.setCurrentTime(0);drawing.unpauseAnimations()});
-}
-</script></html>
+    button {
+      color: var(--accent);
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+      padding: 6px 10px;
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .routes {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin: 8px 0;
+    }
+    .routes small {
+      font-size: 12px;
+    }
+    .path {
+      stroke: var(--muted);
+      stroke-dasharray: none;
+    }
+    .alt {
+      stroke-width: 2.5;
+      stroke-dasharray: 4 4;
+    }
+    .edge {
+      stroke-width: 3;
+    }
+    .glyph {
+      font: bold 11px system-ui;
+      fill: var(--surface);
+    }
+    svg {
+      display: block;
+    }
+    article footer {
+      margin-top: auto;
+    }
+    button:focus-visible {
+      outline: 3px solid var(--accent);
+    }
+    @media print {
+      button {
+        display: none;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>Six ways to change the lead</h1>
+      <p>
+        Marble A enters first. Follow marble B to see where it can pass and whether that pass could
+        change the finish.
+      </p>
+    </header>
+    <p class="view">Travel left to right · A follows the solid line · B follows the dashed line</p>
+    <section>
+      <article>
+        <h2>Switchback fork</h2>
+        <div class="view">Timing · Top view</div>
+        <svg
+          viewBox="0 0 320 158"
+          role="img"
+          aria-label="A swinging tongue sends the leader around a long bend. It swings back before the chaser arrives, opening the direct lane."
+        >
+          <path class="edge" d="M74 80 Q120 8 178 37 T248 79 M77 87 Q165 110 246 85" />
+          <path class="edge" d="M58 80 l21 -14">
+            <animateTransform
+              attributeName="transform"
+              type="rotate"
+              values="0 58 80;0 58 80;43 58 80;43 58 80"
+              keyTimes="0;.22;.38;1"
+              dur="4s"
+              fill="freeze"
+            />
+          </path>
+          <path class="path" d="M16 78 L67 78 C104 77 102 18 161 18 S218 70 254 74 L305 74" />
+          <g>
+            <circle r="8" fill="var(--muted)" />
+            <text class="glyph" text-anchor="middle" y="4">A</text>
+            <animateMotion
+              path="M16 78 L67 78 C104 77 102 18 161 18 S218 70 254 74 L305 74"
+              dur="4s"
+              keyTimes="0;.20;.45;.72;1"
+              keyPoints="0;.25;.49;.72;1"
+              calcMode="linear"
+              fill="freeze"
+            />
+          </g>
+          <path class="alt" d="M16 92 L72 92 Q157 90 247 92 L305 92" />
+          <g>
+            <circle r="8" fill="var(--accent)" />
+            <text class="glyph" text-anchor="middle" y="4">B</text>
+            <animateMotion
+              path="M16 92 L72 92 Q157 90 247 92 L305 92"
+              dur="4s"
+              keyTimes="0;.12;.37;.82;1"
+              keyPoints="0;0;.34;1;1"
+              calcMode="linear"
+              fill="freeze"
+            />
+          </g>
+        </svg>
+        <div class="routes">
+          <small>A enters first · B exits first</small
+          ><button type="button" aria-label="Replay Switchback fork">Replay pass</button>
+        </div>
+        <p>
+          A swinging tongue sends the leader around a long bend. It swings back before the chaser
+          arrives, opening the direct lane.
+        </p>
+        <footer>
+          <strong>Prototype test</strong><br />Sweep arrival gaps and tongue phase. Can either
+          starting side get the shortcut?
+        </footer>
+      </article>
+      <article>
+        <h2>Spillway bowl</h2>
+        <div class="view">Capture and release · Top view</div>
+        <svg
+          viewBox="0 0 320 158"
+          role="img"
+          aria-label="The leader enters tangentially and circles the rim. The chaser enters closer to the center, drops through the drain, and reaches the lower chute first."
+        >
+          <path
+            class="edge"
+            d="M52 70 C62 5 209 1 224 62 S165 140 95 128 Q54 119 49 93 M150 73 q12 -12 24 0 q-12 12 -24 0"
+          />
+          <path
+            class="path"
+            d="M16 72 C73 74 79 19 146 20 C233 21 242 111 157 119 C79 126 60 52 119 42 C184 31 202 73 163 74 Q202 106 238 99 L305 99"
+          />
+          <g>
+            <circle r="8" fill="var(--muted)" />
+            <text class="glyph" text-anchor="middle" y="4">A</text>
+            <animateMotion
+              path="M16 72 C73 74 79 19 146 20 C233 21 242 111 157 119 C79 126 60 52 119 42 C184 31 202 73 163 74 Q202 106 238 99 L305 99"
+              dur="4s"
+              keyTimes="0;.20;.45;.72;1"
+              keyPoints="0;.25;.49;.72;1"
+              calcMode="linear"
+              fill="freeze"
+            />
+          </g>
+          <path class="alt" d="M16 92 Q88 107 129 84 L161 77 Q200 109 239 105 L305 105" />
+          <g>
+            <circle r="8" fill="var(--accent)" />
+            <text class="glyph" text-anchor="middle" y="4">B</text>
+            <animateMotion
+              path="M16 92 Q88 107 129 84 L161 77 Q200 109 239 105 L305 105"
+              dur="4s"
+              keyTimes="0;.12;.37;.82;1"
+              keyPoints="0;0;.34;1;1"
+              calcMode="linear"
+              fill="freeze"
+            />
+          </g>
+        </svg>
+        <div class="routes">
+          <small>A enters first · B exits first</small
+          ><button type="button" aria-label="Replay Spillway bowl">Replay pass</button>
+        </div>
+        <p>
+          The leader enters tangentially and circles the rim. The chaser enters closer to the
+          center, drops through the drain, and reaches the lower chute first.
+        </p>
+        <footer>
+          <strong>Prototype test</strong><br />Does a slow marble always drain, and can either entry
+          line produce the longer orbit?
+        </footer>
+      </article>
+      <article>
+        <h2>Gap jump with a catch lane</h2>
+        <div class="view">Entry speed · Side view</div>
+        <svg
+          viewBox="0 0 320 158"
+          role="img"
+          aria-label="The leader clips the near lip and drops onto the lower return ramp. A faster chaser clears the gap and stays on the upper shortcut."
+        >
+          <path
+            class="edge"
+            d="M13 55 H91 L109 49 M170 62 H232 L279 93 H308 M102 91 Q150 137 197 120 L273 99"
+          />
+          <path
+            class="path"
+            d="M16 48 L88 48 L106 43 Q117 45 129 100 Q167 132 205 110 L273 92 L305 92"
+          />
+          <g>
+            <circle r="8" fill="var(--muted)" />
+            <text class="glyph" text-anchor="middle" y="4">A</text>
+            <animateMotion
+              path="M16 48 L88 48 L106 43 Q117 45 129 100 Q167 132 205 110 L273 92 L305 92"
+              dur="4s"
+              keyTimes="0;.20;.45;.72;1"
+              keyPoints="0;.25;.49;.72;1"
+              calcMode="linear"
+              fill="freeze"
+            />
+          </g>
+          <path class="alt" d="M16 45 L88 45 L108 39 Q145 29 178 55 L233 55 L278 85 L305 85" />
+          <g>
+            <circle r="8" fill="var(--accent)" />
+            <text class="glyph" text-anchor="middle" y="4">B</text>
+            <animateMotion
+              path="M16 45 L88 45 L108 39 Q145 29 178 55 L233 55 L278 85 L305 85"
+              dur="4s"
+              keyTimes="0;.12;.37;.82;1"
+              keyPoints="0;0;.34;1;1"
+              calcMode="linear"
+              fill="freeze"
+            />
+          </g>
+        </svg>
+        <div class="routes">
+          <small>A enters first · B exits first</small
+          ><button type="button" aria-label="Replay Gap jump with a catch lane">Replay pass</button>
+        </div>
+        <p>
+          The leader clips the near lip and drops onto the lower return ramp. A faster chaser clears
+          the gap and stays on the upper shortcut.
+        </p>
+        <footer>
+          <strong>Prototype test</strong><br />Can the lower ramp return a slow marble without a
+          reset? Is clearing the gap plausible at Course speeds?
+        </footer>
+      </article>
+      <article>
+        <h2>Metering wheel</h2>
+        <div class="view">Traffic · Top view</div>
+        <svg
+          viewBox="0 0 320 158"
+          role="img"
+          aria-label="A wheel admits marbles one pocket at a time in the inner lane. The leader just misses a pocket. The chaser takes the longer, open bypass."
+        >
+          <path class="edge" d="M57 75 Q71 116 115 126 H188 Q222 124 244 84 M57 62 H262" />
+          <g>
+            <circle cx="149" cy="52" r="17" class="edge" />
+            <path class="edge" d="M149 22v17m0 26v17m-30 -30h17m26 0h17" />
+            <animateTransform
+              attributeName="transform"
+              type="rotate"
+              from="0 149 52"
+              to="180 149 52"
+              dur="4s"
+              fill="freeze"
+            />
+          </g>
+          <path class="path" d="M16 74 L96 74 Q122 71 133 67 Q152 91 177 72 L305 72" />
+          <g>
+            <circle r="8" fill="var(--muted)" />
+            <text class="glyph" text-anchor="middle" y="4">A</text>
+            <animateMotion
+              path="M16 74 L96 74 Q122 71 133 67 Q152 91 177 72 L305 72"
+              dur="4s"
+              keyTimes="0;.20;.45;.72;1"
+              keyPoints="0;.28;.30;.62;1"
+              calcMode="linear"
+              fill="freeze"
+            />
+          </g>
+          <path class="alt" d="M16 91 Q47 91 71 115 Q103 151 183 138 Q218 134 249 94 L305 94" />
+          <g>
+            <circle r="8" fill="var(--accent)" />
+            <text class="glyph" text-anchor="middle" y="4">B</text>
+            <animateMotion
+              path="M16 91 Q47 91 71 115 Q103 151 183 138 Q218 134 249 94 L305 94"
+              dur="4s"
+              keyTimes="0;.12;.37;.82;1"
+              keyPoints="0;0;.34;1;1"
+              calcMode="linear"
+              fill="freeze"
+            />
+          </g>
+        </svg>
+        <div class="routes">
+          <small>A enters first · B exits first</small
+          ><button type="button" aria-label="Replay Metering wheel">Replay pass</button>
+        </div>
+        <p>
+          A wheel admits marbles one pocket at a time in the inner lane. The leader just misses a
+          pocket. The chaser takes the longer, open bypass.
+        </p>
+        <footer>
+          <strong>Prototype test</strong><br />Can the bypass beat a missed pocket while an
+          immediately admitted marble still wins?
+        </footer>
+      </article>
+      <article>
+        <h2>Counterweighted tipping tray</h2>
+        <div class="view">Pack interaction · Side view</div>
+        <svg
+          viewBox="0 0 320 158"
+          role="img"
+          aria-label="The leader rolls onto the tray and tips it toward a lower return. The chaser arrives after the tray rebounds and crosses the upper bridge."
+        >
+          <path
+            class="edge"
+            d="M14 57 H85 M170 57 H233 L276 86 H306 M99 96 Q162 142 214 111 L271 93 M120 74 l8 -10 8 10 Z"
+          />
+          <path class="edge" d="M86 56h82">
+            <animateTransform
+              attributeName="transform"
+              type="rotate"
+              values="0 128 56;0 128 56;24 128 56;24 128 56;0 128 56;0 128 56"
+              keyTimes="0;.18;.30;.38;.49;1"
+              dur="4s"
+              fill="freeze"
+            />
+          </path>
+          <path class="path" d="M16 49 L86 49 L147 75 Q158 119 187 116 Q221 111 274 87 L305 87" />
+          <g>
+            <circle r="8" fill="var(--muted)" />
+            <text class="glyph" text-anchor="middle" y="4">A</text>
+            <animateMotion
+              path="M16 49 L86 49 L147 75 Q158 119 187 116 Q221 111 274 87 L305 87"
+              dur="4s"
+              keyTimes="0;.20;.45;.72;1"
+              keyPoints="0;.25;.49;.72;1"
+              calcMode="linear"
+              fill="freeze"
+            />
+          </g>
+          <path class="alt" d="M16 47 L86 47 L173 49 L234 49 L277 79 L305 79" />
+          <g>
+            <circle r="8" fill="var(--accent)" />
+            <text class="glyph" text-anchor="middle" y="4">B</text>
+            <animateMotion
+              path="M16 47 L86 47 L173 49 L234 49 L277 79 L305 79"
+              dur="4s"
+              keyTimes="0;.12;.37;.82;1"
+              keyPoints="0;0;.34;1;1"
+              calcMode="linear"
+              fill="freeze"
+            />
+          </g>
+        </svg>
+        <div class="routes">
+          <small>A enters first · B exits first</small
+          ><button type="button" aria-label="Replay Counterweighted tipping tray">
+            Replay pass
+          </button>
+        </div>
+        <p>
+          The leader rolls onto the tray and tips it toward a lower return. The chaser arrives after
+          the tray rebounds and crosses the upper bridge.
+        </p>
+        <footer>
+          <strong>Prototype test</strong><br />Can a single marble trigger and clear the tray? Can a
+          full pack pin it down?
+        </footer>
+      </article>
+      <article>
+        <h2>Rebound chamber</h2>
+        <div class="view">Impact angle · Top view</div>
+        <svg
+          viewBox="0 0 320 158"
+          role="img"
+          aria-label="The leader hits a round bumper nearly head-on and rebounds uphill. The chaser grazes the shoulder and continues downhill through the open side."
+        >
+          <path class="edge" d="M15 23 H305 M15 125 H305" />
+          <circle class="edge" cx="149" cy="77" r="23" />
+          <path
+            class="path"
+            d="M16 78 L123 78 Q108 78 87 73 Q64 70 89 58 Q135 28 176 47 L245 77 L305 77"
+          />
+          <g>
+            <circle r="8" fill="var(--muted)" />
+            <text class="glyph" text-anchor="middle" y="4">A</text>
+            <animateMotion
+              path="M16 78 L123 78 Q108 78 87 73 Q64 70 89 58 Q135 28 176 47 L245 77 L305 77"
+              dur="4s"
+              keyTimes="0;.20;.45;.72;1"
+              keyPoints="0;.25;.49;.72;1"
+              calcMode="linear"
+              fill="freeze"
+            />
+          </g>
+          <path class="alt" d="M16 92 Q91 90 125 96 Q146 111 181 105 L239 93 L305 93" />
+          <g>
+            <circle r="8" fill="var(--accent)" />
+            <text class="glyph" text-anchor="middle" y="4">B</text>
+            <animateMotion
+              path="M16 92 Q91 90 125 96 Q146 111 181 105 L239 93 L305 93"
+              dur="4s"
+              keyTimes="0;.12;.37;.82;1"
+              keyPoints="0;0;.34;1;1"
+              calcMode="linear"
+              fill="freeze"
+            />
+          </g>
+        </svg>
+        <div class="routes">
+          <small>A enters first · B exits first</small
+          ><button type="button" aria-label="Replay Rebound chamber">Replay pass</button>
+        </div>
+        <p>
+          The leader hits a round bumper nearly head-on and rebounds uphill. The chaser grazes the
+          shoulder and continues downhill through the open side.
+        </p>
+        <footer>
+          <strong>Prototype test</strong><br />Do impacts produce recoverable passes without
+          trapping marbles between the bumper and rails?
+        </footer>
+      </article>
+    </section>
+    <aside>
+      <strong>Prototype the switchback fork and rebound chamber first.</strong> One changes the lead
+      through timing, the other through collision angle. Add the spillway bowl for a sustained chase
+      around the rim.
+    </aside>
+    <p>
+      <strong>How to judge a result change.</strong> Run paired races with the same seed and
+      starting grid. Replace only the candidate with a plain chute matching its anchors and drop.
+      Record actual entry and exit order, changes to first and last finisher, starting-lane bias,
+      stalls and recoveries.
+    </p>
+    <small
+      >Design basis · Course Arc, Course motion stepping, Validator metrics and shared marble scale.
+      Reviewed 2026-12-01. Paths, timing and overtakes are illustrative. All six concepts await
+      physical validation. The tipping tray would require a load-responsive hinge.</small
+    >
+  </main>
+  <script>
+    for (const card of document.querySelectorAll("article")) {
+      const drawing = card.querySelector("svg");
+      drawing.pauseAnimations();
+      drawing.setCurrentTime(0);
+      card.querySelector("button").addEventListener("click", () => {
+        drawing.setCurrentTime(0);
+        drawing.unpauseAnimations();
+      });
+    }
+  </script>
+</html>

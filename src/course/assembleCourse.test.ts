@@ -91,10 +91,10 @@ it("keeps tuned Course defaults and inventory in the catalog", () => {
     courseParamValues(ALL_MODULES.find((module) => module.id === id)!);
   expect(defaults("chute").grade).toBe(0.12);
   expect(defaults("pin-field").courseGrade).toBe(0.12);
-  expect(defaults("staircase")).toMatchObject({ stepCount: 6, tread: 0.48, riseHeight: 0.024 });
+  expect(defaults("staircase")).toMatchObject({ stepCount: 6, tread: 0.48, riseHeight: 0.048 });
   expect(defaults("whoops")).toMatchObject({
-    amplitude: -0.04,
-    grade: 0.055,
+    amplitude: -0.012,
+    grade: 0.065,
     length: 3.3,
     wavelength: 1.65,
   });

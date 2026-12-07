@@ -16,7 +16,7 @@ const observed = vi.hoisted(() => ({
 const saved = loadSavedModuleSettings();
 const tuned = {
   ...saved,
-  chute: { ...saved.chute, length: 0.9 },
+  "pin-field": { ...saved["pin-field"], rowCount: 6 },
 };
 
 vi.mock("@react-three/fiber", () => ({

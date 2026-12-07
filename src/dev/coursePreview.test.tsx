@@ -74,6 +74,10 @@ vi.mock("@react-three/fiber", () => ({
       (child) => isValidElement(child) && typeof child.type !== "string",
     ),
 }));
+vi.mock("@react-three/drei", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@react-three/drei")>()),
+  Stats: () => null,
+}));
 vi.mock("../assets/render/useAuthoredAssets", () => ({
   useAuthoredAssets: () => ({ state: { status: "ready" }, retry: vi.fn() }),
 }));

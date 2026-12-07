@@ -52,6 +52,8 @@ describe("raceVisibleSpec", () => {
     expect(visible.visuals.map(({ id }) => id)).toEqual([
       "connector-2-3-governor-axle-4",
       "connector-2-3-race-floor",
+      "connector-2-3-edge-line--1",
+      "connector-2-3-edge-line-1",
       "connector-2-3-race-rail-left",
       "connector-2-3-race-rail-right",
     ]);

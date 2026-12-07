@@ -50,6 +50,11 @@ vi.mock("@react-three/fiber", () => ({
   },
 }));
 
+vi.mock("@react-three/drei", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@react-three/drei")>()),
+  Stats: () => null,
+}));
+
 vi.mock("../race/LiveRace", () => ({
   LiveRace({
     children,

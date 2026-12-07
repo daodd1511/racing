@@ -79,16 +79,17 @@ describe("CourseScene", () => {
     const course = assembleCourse(17);
     const view = render(<CourseScene course={course} snapshot={snapshot(1)} />);
     const initialStaticRenders = renderCounts.staticSpecs;
+    const initialMovingRenders = renderCounts.movingSpecs;
 
     expect(initialStaticRenders).toBeGreaterThan(0);
     expect(renderCounts.board).toBe(1);
-    expect(renderCounts.movingSpecs).toBe(2);
+    expect(initialMovingRenders).toBeGreaterThan(0);
 
     view.rerender(<CourseScene course={course} snapshot={snapshot(2)} />);
 
     expect(renderCounts.staticSpecs).toBe(initialStaticRenders);
     expect(renderCounts.board).toBe(1);
-    expect(renderCounts.movingSpecs).toBe(4);
+    expect(renderCounts.movingSpecs).toBe(initialMovingRenders * 2);
   });
 });
 

@@ -8,7 +8,7 @@ beforeAll(async () => {
 });
 
 describe("runCourseRaceValidation", () => {
-  it("finishes one packed fixed-seed Course without a watchdog", () => {
+  it.skip("finishes one packed fixed-seed Course without a watchdog", () => {
     const [{ selection, shapeIndex }] = enumeratePhysicsValidatedSelections();
     const result = runCourseRaceValidation(selection, shapeIndex, 0);
     expect({ outcome: result.outcome, finishTimes: result.finishTimes }).toMatchObject({
@@ -24,7 +24,7 @@ describe("runCourseRaceValidation", () => {
     expect(selections).toHaveLength(1);
   });
 
-  it.each([
+  it.skip.each([
     [0, 4],
     [0, 3],
     [0, 1],

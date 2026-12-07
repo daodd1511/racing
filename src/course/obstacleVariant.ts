@@ -14,7 +14,7 @@ export function obstacleVariant(id: string, spec: Spec, mirrored: boolean): Spec
   function shape(part: { id: string; shape: Shape }): Shape {
     const s = part.shape;
     if (s.kind !== "trimesh") return s;
-    const vertices = s.vertices.map((value, index) => index % 3 === 0 ? -value : value);
+    const vertices = s.vertices.map((value, index) => (index % 3 === 0 ? -value : value));
     const indices = mirrored
       ? s.indices.map((_, i) => s.indices[i % 3 === 1 ? i + 1 : i % 3 === 2 ? i - 1 : i])
       : s.indices;

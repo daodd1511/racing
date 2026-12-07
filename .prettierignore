@@ -2,3 +2,5 @@ specs/
 ui-variant-*.html
 README.md
 .claude/
+assets/baseline/
+src/assets/authored/

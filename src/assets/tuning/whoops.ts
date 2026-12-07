@@ -57,12 +57,8 @@ export function tuneWhoops(
   bindings: readonly ControlBinding[],
 ): Spec {
   const oldCount = spec.footprint.route.length - 1;
-  // Preserve samples per wave when stretching its wavelength.
-  const count = Math.max(
-    2,
-    Math.ceil((oldCount * next.length * rest.wavelength) / (rest.length * next.wavelength)),
-    sampleCount(next),
-  );
+  // Match the procedural Module's curvature-safe sampling so tuned colliders equal it.
+  const count = Math.max(2, sampleCount(next));
   const a = reference(rest, oldCount),
     b = reference(next, count);
   const sampleFrame = (route: readonly Vector3[], index: number, position: Vector3): Anchor => {
@@ -162,7 +158,8 @@ export function tuneWhoops(
     rotation: [0, 0, 0, 1],
     authored: { ...floor.authored!, deformed: true },
   };
-  const colliders = repeat(spec.colliders, "collider").map((part) => {
+  const closedColliders = repeat(spec.colliders, "collider");
+  const colliders = closedColliders.map((part) => {
     // Exposed plate ends can launch a marble as it climbs out of a dip.
     if (next.amplitude < 0 && part.id.startsWith("whoops-plate-") && part.shape.kind === "cuboid") {
       return {
@@ -173,12 +170,14 @@ export function tuneWhoops(
     }
     return part;
   });
-  return finishSpec(
+  // Bounds cover the full plate thickness, matching the procedural Module.
+  const tuned = finishSpec(
     spec,
-    colliders,
+    closedColliders,
     [...repeat(spec.visuals, "visual"), tunedFloor],
     deformAnchor(spec.footprint.entry, sampleMatrix(0)),
     deformAnchor(spec.footprint.exit, sampleMatrix(count)),
     route,
   );
+  return { ...tuned, colliders };
 }

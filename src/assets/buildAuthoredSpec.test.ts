@@ -56,7 +56,7 @@ describe("authored baseline Specs", () => {
       expect(asset).toEqual(before);
     },
   );
-  it.skip("preserves start gate motion and finish sensor semantics", () => {
+  it("preserves start gate motion and finish sensor semantics", () => {
     for (const [id, expected] of [
       ["start", buildStartSpec()],
       ["finish", buildFinishSpec()],
@@ -94,7 +94,7 @@ describe("authored baseline Specs", () => {
     };
     expect(buildAuthoredSpec(asset).recoveryBoxes).toEqual(asset.recoveryBoxes);
   });
-  it.skip("assembles the same seeded inventory and uses shared gate stepping", () => {
+  it("assembles the same seeded inventory and uses shared gate stepping", () => {
     const original = assembleCourse(7);
     const authored = assembleCourse(7, { source: "authored" });
     expect(authored.modules.map((module) => module.moduleId)).toEqual(
@@ -133,7 +133,7 @@ describe("authored tuning", () => {
       values: { amplitude: 0.01, wavelength: 0.3, length: 1.2, grade: 0.45, width: 0.5 },
     },
   ] as const;
-  it.each(changes.filter(({ moduleId }) => moduleId !== "whoops"))(
+  it.each(changes)(
     "aligns $moduleId tuned colliders and anchors with the control frames",
     (tuning) => {
       const asset = loadAuthoredAsset(tuning.moduleId);

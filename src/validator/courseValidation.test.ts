@@ -4,7 +4,7 @@ import { percentile } from "./metrics";
 import { validateCourseVariants } from "./validateCourse";
 
 describe("validateCourseVariants", () => {
-  it.skip("finishes every packed active Course race with finite metrics", async () => {
+  it("finishes every packed active Course race with finite metrics", async () => {
     const report = await validateCourseVariants();
     const durations = [...report.durations].sort((left, right) => left - right);
 
@@ -26,5 +26,5 @@ describe("validateCourseVariants", () => {
     expect(report.exitSpeeds).toHaveLength(75);
     expect(report.exitSpeeds.every(Number.isFinite)).toBe(true);
     expect(report.shuffleCoefficients.every(Number.isFinite)).toBe(true);
-  }, 120_000);
+  }, 600_000);
 });

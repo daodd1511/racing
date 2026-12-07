@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { moduleSettingsPlugin } from "./scripts/dev/moduleSettingsPlugin.ts";
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
@@ -25,5 +26,9 @@ export default defineConfig({
   },
   optimizeDeps: {
     entries: ["index.html", "showcase.html", "course.html"],
+  },
+  test: {
+    // Course assembly takes 2-3s per test; the default 5s fails while physics suites share the CPU.
+    testTimeout: 15_000,
   },
 });

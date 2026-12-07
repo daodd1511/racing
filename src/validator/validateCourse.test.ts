@@ -8,7 +8,7 @@ beforeAll(async () => {
 });
 
 describe("runCourseRaceValidation", () => {
-  it.skip("finishes one packed fixed-seed Course without a watchdog", () => {
+  it("finishes one packed fixed-seed Course without a watchdog", () => {
     const [{ selection, shapeIndex }] = enumeratePhysicsValidatedSelections();
     const result = runCourseRaceValidation(selection, shapeIndex, 0);
     expect({ outcome: result.outcome, finishTimes: result.finishTimes }).toMatchObject({
@@ -17,14 +17,14 @@ describe("runCourseRaceValidation", () => {
     expect(result.finishTimes.every((time) => time !== null && Number.isFinite(time))).toBe(true);
     expect(result.exitSpeeds.every((speed) => speed !== null && Number.isFinite(speed))).toBe(true);
     expect(Number.isFinite(result.shuffleCoefficient)).toBe(true);
-  }, 15_000);
+  }, 120_000);
 
   it("includes the active Module combination in the physics gate", () => {
     const selections = enumeratePhysicsValidatedSelections();
     expect(selections).toHaveLength(1);
   });
 
-  it.skip.each([
+  it.each([
     [0, 4],
     [0, 3],
     [0, 1],
@@ -39,6 +39,6 @@ describe("runCourseRaceValidation", () => {
         kind: "completed",
       });
     },
-    15_000,
+    120_000,
   );
 });

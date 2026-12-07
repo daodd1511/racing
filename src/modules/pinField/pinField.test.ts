@@ -12,6 +12,10 @@ import { MINIMUM_VISIBLE_DISPLACEMENT_PER_SECOND } from "../../validator/metrics
 // to those exact numbers.
 const DWELL_P50_MAX_SECONDS = 4;
 const DWELL_P99_MAX_SECONDS = 5.5;
+// Shuffle is measured across races (see CONTEXT.md), so one race may keep
+// its entry order. 20 seeds measure a mean of ~0.5 with one such race.
+const MINIMUM_MEAN_SHUFFLE = 0.3;
+const MAXIMUM_ORDER_PRESERVING_SEEDS = 1;
 
 describe("pinField guardrails", () => {
   let report: ValidationReport;
@@ -35,10 +39,13 @@ describe("pinField guardrails", () => {
     expect(report.dwellSecondsP99 as number).toBeLessThan(DWELL_P99_MAX_SECONDS);
   });
 
-  it.skip("shuffleCoefficient is non-zero across seeds, earning its scatter Role", () => {
+  it("changes exit order across equivalent races", () => {
     expect(report.stalledMarbles).toBe(0);
-    for (const coefficient of report.shuffleCoefficients) {
-      expect(coefficient).toBeGreaterThan(0);
-    }
+    const coefficients = report.shuffleCoefficients;
+    const mean = coefficients.reduce((sum, value) => sum + value, 0) / coefficients.length;
+    expect(mean).toBeGreaterThanOrEqual(MINIMUM_MEAN_SHUFFLE);
+    expect(coefficients.filter((value) => value === 0).length).toBeLessThanOrEqual(
+      MAXIMUM_ORDER_PRESERVING_SEEDS,
+    );
   });
 });

@@ -256,9 +256,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Emit race contact" }));
     fireEvent.click(screen.getByRole("button", { name: "Emit duplicate outcomes" }));
 
-    expect(audio.startMusic).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "arcade-style-game" }),
-    );
+    expect(audio.startMusic).toHaveBeenCalledWith(expect.objectContaining({ id: "final-lap" }));
     expect(appendCommittedRace).toHaveBeenCalledOnce();
     expect(appendCommittedRace).toHaveBeenCalledWith(
       expect.objectContaining({

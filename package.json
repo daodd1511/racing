@@ -14,7 +14,8 @@
     "format:check": "oxfmt --check .",
     "assets:capture": "tsx scripts/assets/captureBaseline.ts",
     "assets:export": "tsx scripts/assets/exportAssets.ts",
-    "assets:check": "tsx scripts/assets/checkAssets.ts"
+    "assets:check": "tsx scripts/assets/checkAssets.ts",
+    "music:render": "tsx scripts/audio/renderRaceMusic.ts src/assets/audio"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.19.2",

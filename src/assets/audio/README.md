@@ -1,13 +1,10 @@
-# Race music licenses
+# Race music
 
-Downloaded from Pixabay on August 25, 2026, then encoded as 128 kbps MP3 files for browser
-delivery. Both tracks are included in Marble Mayhem under the
-[Pixabay Content License](https://pixabay.com/service/license-summary/).
+Both tracks are original to Marble Mayhem. `scripts/audio/` synthesizes them from code, without
+samples or third-party recordings.
 
-- `gran-prix.mp3`: “Gran Prix - loop video game electronic synth upbeat racing” by
-  melodyayresgriffiths. [Source page](https://pixabay.com/music/video-games-gran-prix-loop-video-game-electronic-synth-upbeat-racing-145271/).
-- `arcade-style-game.mp3`: “Music for Arcade Style Game” by lucadialessandro.
-  [Source page](https://pixabay.com/music/video-games-music-for-arcade-style-game-146875/).
+- `downhill-drive.mp3`: "Downhill Drive," 150 BPM in D minor.
+- `final-lap.mp3`: "Final Lap," 160 BPM in E minor.
 
-The license permits free commercial use, modification, and use without attribution. It does
-not permit redistribution of the tracks on a standalone basis.
+To change a track, edit `scripts/audio/raceTracks.ts`, then run `pnpm music:render`. The command
+requires `ffmpeg` and overwrites both files.

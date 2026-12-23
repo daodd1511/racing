@@ -4,10 +4,10 @@ import { createRaceAudio } from "./createRaceAudio";
 import type { RaceMusicTrack } from "./raceMusic";
 
 const TRACK: RaceMusicTrack = Object.freeze({
-  id: "gran-prix",
-  title: "Gran Prix",
-  artist: "melodyayresgriffiths",
-  url: "/gran-prix.mp3",
+  id: "downhill-drive",
+  title: "Downhill Drive",
+  artist: "Marble Mayhem",
+  url: "/downhill-drive.mp3",
 });
 
 function createMusicPlayerMock(): HTMLAudioElement {

@@ -1,8 +1,8 @@
-import arcadeStyleGameUrl from "../assets/audio/arcade-style-game.mp3";
-import granPrixUrl from "../assets/audio/gran-prix.mp3";
+import downhillDriveUrl from "../assets/audio/downhill-drive.mp3";
+import finalLapUrl from "../assets/audio/final-lap.mp3";
 
 export interface RaceMusicTrack {
-  readonly id: "gran-prix" | "arcade-style-game";
+  readonly id: "downhill-drive" | "final-lap";
   readonly title: string;
   readonly artist: string;
   readonly url: string;
@@ -10,16 +10,16 @@ export interface RaceMusicTrack {
 
 export const RACE_MUSIC_TRACKS: readonly RaceMusicTrack[] = Object.freeze([
   Object.freeze({
-    id: "gran-prix",
-    title: "Gran Prix",
-    artist: "melodyayresgriffiths",
-    url: granPrixUrl,
+    id: "downhill-drive",
+    title: "Downhill Drive",
+    artist: "Marble Mayhem",
+    url: downhillDriveUrl,
   }),
   Object.freeze({
-    id: "arcade-style-game",
-    title: "Music for Arcade Style Game",
-    artist: "lucadialessandro",
-    url: arcadeStyleGameUrl,
+    id: "final-lap",
+    title: "Final Lap",
+    artist: "Marble Mayhem",
+    url: finalLapUrl,
   }),
 ]);
 

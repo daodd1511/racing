@@ -12,12 +12,10 @@ import { startingGridCameraTarget } from "./startAssignment";
 
 const BROADCAST_FOV = 45;
 const CLOSE_UP_FOV = 58;
-// Broadcast keeps its elevated three-quarter framing: well behind, high
-// above, and offset toward the viewer so the Course reads as a whole.
-const BROADCAST_TRAIL_CELLS = 20;
-const BROADCAST_ABOVE_CELLS = 12;
-const BROADCAST_OUTWARD_CELLS = 8;
-const BROADCAST_LOOK_AHEAD_CELLS = 3;
+const BROADCAST_TRAIL_CELLS = 12;
+const BROADCAST_ABOVE_CELLS = 6;
+const BROADCAST_OUTWARD_CELLS = 4.5;
+const BROADCAST_LOOK_AHEAD_CELLS = 2;
 const START_BROADCAST_TRAIL_CELLS = 9;
 const START_BROADCAST_ABOVE_CELLS = 7;
 const START_BROADCAST_OUTWARD_CELLS = 5;

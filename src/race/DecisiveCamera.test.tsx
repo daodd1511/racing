@@ -135,13 +135,14 @@ describe("DecisiveCamera", () => {
     settleCamera();
 
     expect(camera.fov).toBe(45);
-    expect(camera.position.x).toBeCloseTo(-2, 3);
-    expect(camera.position.y).toBeCloseTo(1.2, 3);
-    expect(camera.position.z).toBeCloseTo(0.8, 3);
+    expect(camera.position.x).toBeCloseTo(-1.2, 3);
+    expect(camera.position.y).toBeCloseTo(0.6, 3);
+    expect(camera.position.z).toBeCloseTo(0.45, 3);
     expect(camera.up.toArray()).toEqual([0, 1, 0]);
     camera.getWorldDirection(viewDirection);
     expect(viewDirection.x).toBeGreaterThan(0.8);
-    expect(viewDirection.y).toBeLessThan(-0.4);
+    expect(viewDirection.y).toBeGreaterThan(-0.4);
+    expect(viewDirection.y).toBeLessThan(-0.35);
     expect(viewDirection.z).toBeLessThan(-0.25);
   });
 
@@ -157,7 +158,7 @@ describe("DecisiveCamera", () => {
     settleCamera();
 
     expect(camera.position.x).toBeCloseTo(0, 5);
-    expect(camera.position.y).toBeCloseTo(3.2, 3);
+    expect(camera.position.y).toBeCloseTo(1.8, 3);
     camera.getWorldDirection(viewDirection);
     expect(viewDirection.x).toBeCloseTo(0, 5);
     expect(viewDirection.y).toBeLessThan(-0.95);
@@ -196,7 +197,7 @@ describe("DecisiveCamera", () => {
       advanceCamera(1 / 60);
     }
 
-    expect(camera.position.x).toBeGreaterThan(-1.45);
+    expect(camera.position.x).toBeGreaterThan(-0.65);
   });
 
   it("does not accelerate abruptly after a decisive-marble handoff", () => {

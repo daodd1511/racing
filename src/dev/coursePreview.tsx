@@ -243,7 +243,7 @@ export function CoursePreview() {
       </CourseControls>
       <section aria-label="Live Course" className="course-preview__stage">
         <Canvas dpr={[1, 1.25]} camera={{ fov: 42, position: [0, 0, 6] }}>
-          <Stats showPanel={0} />
+          {import.meta.env.DEV && <Stats showPanel={0} />}
           <color attach="background" args={["#afc8d1"]} />
           <fog attach="fog" args={["#afc8d1", 18, 58]} />
           <hemisphereLight args={["#fff6de", "#637766", 1.1]} />

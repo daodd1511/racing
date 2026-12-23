@@ -176,7 +176,7 @@ export function BroadcastRace({
           dpr={[1, 1.25]}
           gl={{ antialias: true, powerPreference: "high-performance" }}
         >
-          <Stats showPanel={0} />
+          {import.meta.env.DEV && <Stats showPanel={0} />}
           <color attach="background" args={["#95d3e6"]} />
           <fog attach="fog" args={["#95d3e6", 9, 36]} />
           <hemisphereLight args={["#fff6de", "#637766", 1.1]} />

@@ -100,13 +100,14 @@ describe("authored baseline Specs", () => {
     expect(authored.modules.map((module) => module.moduleId)).toEqual(
       original.modules.map((module) => module.moduleId),
     );
-    // The switchback fork's approach channel is procedural in every Course source.
-    const procedural = /:(fork-approach|approach-guide)-/;
-    expect(
-      authored.modules.every(({ spec }) =>
-        spec.visuals.every((v) => v.authored || procedural.test(v.id)),
-      ),
-    ).toBe(true);
+    const procedural = /:(fork-approach-|approach-guide-|express-lane-collar$)/;
+    for (const [index, { moduleId, spec }] of authored.modules.entries()) {
+      if (["undertow", "whirligig", "wrecking-bells"].includes(moduleId)) {
+        near(spec.visuals, original.modules[index].spec.visuals);
+      } else {
+        expect(spec.visuals.every((v) => v.authored || procedural.test(v.id))).toBe(true);
+      }
+    }
     near(authored.entry, original.entry);
     near(authored.exit, original.exit);
     near(stepCourse(authored, 0.1), stepCourse(original, 0.1));

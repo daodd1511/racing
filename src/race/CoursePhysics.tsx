@@ -2,10 +2,17 @@ import RAPIER from "@dimforge/rapier3d-compat";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 
+import { KINEMATIC_FIXED_STEP_SECONDS } from "../modules/kinematics";
 import type { Course } from "../course/types";
 import { CourseRaceRuntime } from "./CourseRaceRuntime";
 import { INITIAL_FIXED_STEP_BACKLOG, advanceFixedStepBacklog } from "./fixedStepBacklog";
-import type { RaceContactEvent, RaceOutcome, RaceRequest, RaceSnapshot } from "./liveTypes";
+import type {
+  RaceFrameRef,
+  RaceContactEvent,
+  RaceOutcome,
+  RaceRequest,
+  RaceSnapshot,
+} from "./liveTypes";
 
 const MAXIMUM_STEPS_PER_FRAME = 3;
 export const LIVE_RACE_PLAYBACK_RATE = 1;
@@ -18,6 +25,7 @@ function initializeRapier(): Promise<void> {
 
 export interface CoursePhysicsProps {
   readonly course: Course;
+  readonly frameRef?: RaceFrameRef;
   readonly request: RaceRequest;
   readonly onSnapshot: (snapshot: RaceSnapshot) => void;
   readonly onContact?: (event: RaceContactEvent) => void;
@@ -35,6 +43,7 @@ interface CallbackRefs {
  * the immutable snapshots it emits. */
 export function CoursePhysics({
   course,
+  frameRef,
   request,
   onSnapshot,
   onContact,
@@ -55,6 +64,7 @@ export function CoursePhysics({
       runtimeRef.current = runtime;
       backlogRef.current = INITIAL_FIXED_STEP_BACKLOG;
       emittedOutcomeRef.current = null;
+      if (frameRef) delete frameRef.interpolation;
       callbacksRef.current.onSnapshot(runtime.currentSnapshot);
     });
     return () => {
@@ -62,7 +72,7 @@ export function CoursePhysics({
       runtimeRef.current?.dispose();
       runtimeRef.current = null;
     };
-  }, [collectContactEvents, course, request]);
+  }, [collectContactEvents, course, frameRef, request]);
 
   useFrame((_, deltaSeconds) => {
     const runtime = runtimeRef.current;
@@ -70,7 +80,10 @@ export function CoursePhysics({
 
     const advance = advanceFixedStepBacklog(
       backlogRef.current,
-      Math.min(deltaSeconds * LIVE_RACE_PLAYBACK_RATE, MAXIMUM_STEPS_PER_FRAME / 60),
+      Math.min(
+        deltaSeconds * LIVE_RACE_PLAYBACK_RATE,
+        MAXIMUM_STEPS_PER_FRAME * KINEMATIC_FIXED_STEP_SECONDS,
+      ),
       MAXIMUM_STEPS_PER_FRAME,
     );
     backlogRef.current = advance.backlog;
@@ -78,6 +91,13 @@ export function CoursePhysics({
     let terminalOutcome: RaceOutcome | null = null;
     for (const elapsedSeconds of advance.stepTimes) {
       const step = runtime.step(elapsedSeconds);
+      if (frameRef?.current) {
+        frameRef.interpolation = {
+          previous: latestSnapshot ?? frameRef.current,
+          recovered: step.recoveredMarbleIndices,
+          alpha: 0,
+        };
+      }
       latestSnapshot = step.snapshot;
       step.contactEvents.forEach((event) => callbacksRef.current.onContact?.(event));
       if (step.outcome && emittedOutcomeRef.current === null) {
@@ -85,6 +105,11 @@ export function CoursePhysics({
         terminalOutcome = step.outcome;
         break;
       }
+    }
+    if (frameRef?.interpolation) {
+      frameRef.interpolation.alpha = terminalOutcome
+        ? 1
+        : Math.min(1, advance.backlog.pendingSeconds / KINEMATIC_FIXED_STEP_SECONDS);
     }
     if (latestSnapshot) callbacksRef.current.onSnapshot(latestSnapshot);
     if (terminalOutcome) callbacksRef.current.onOutcome(terminalOutcome);

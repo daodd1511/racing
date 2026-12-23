@@ -177,8 +177,8 @@ export function BroadcastRace({
           gl={{ antialias: true, powerPreference: "high-performance" }}
         >
           <Stats showPanel={0} />
-          <color attach="background" args={["#afc8d1"]} />
-          <fog attach="fog" args={["#afc8d1", 18, 58]} />
+          <color attach="background" args={["#95d3e6"]} />
+          <fog attach="fog" args={["#95d3e6", 9, 36]} />
           <hemisphereLight args={["#fff6de", "#637766", 1.1]} />
           <ambientLight intensity={1.05} />
           <directionalLight castShadow intensity={2.2} position={[4, 8, 8]} />

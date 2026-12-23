@@ -1,15 +1,16 @@
+import { ALL_MODULES } from "../modules/registry";
 import { describe, expect, it } from "vitest";
 
 import { defaultParamValues } from "../modules/params";
-import { ALL_MODULES } from "../modules/registry";
+import { COURSE_MODULES } from "./courseModules";
 import { SCALE } from "../race/scale";
 import { BOARD } from "./board";
 import { CONNECTOR_EDGE_CLEARANCE } from "./connectors";
 
 describe("BOARD", () => {
-  it("has fixed 8x4 dimensions aligned to the Cell pitch", () => {
+  it("has fixed 8x3 dimensions aligned to the Cell pitch", () => {
     expect(BOARD.columns).toBe(8);
-    expect(BOARD.rows).toBe(4);
+    expect(BOARD.rows).toBe(3);
     expect(BOARD.cellPitch).toBe(SCALE.cellPitch);
 
     const width = BOARD.bounds.max[0] - BOARD.bounds.min[0];
@@ -23,14 +24,17 @@ describe("BOARD", () => {
     expect(Object.isFrozen(BOARD.bounds)).toBe(true);
   });
 
-  it.each(ALL_MODULES)("fits $id default projected bounds within a packed row", (module) => {
-    const bounds = module.buildSpec(defaultParamValues(module.meta.params)).footprint.bounds;
-    const travel = bounds.max[2] - bounds.min[2];
-    const vertical = bounds.max[1] - bounds.min[1];
+  it.each([...new Set([...ALL_MODULES, ...COURSE_MODULES])])(
+    "fits $id default projected bounds within a packed row",
+    (module) => {
+      const bounds = module.buildSpec(defaultParamValues(module.meta.params)).footprint.bounds;
+      const travel = bounds.max[2] - bounds.min[2];
+      const vertical = bounds.max[1] - bounds.min[1];
 
-    expect(travel).toBeLessThan(BOARD.columns * BOARD.bayWidth);
-    expect(vertical).toBeLessThan(BOARD.bayHeight);
-  });
+      expect(travel).toBeLessThan(BOARD.columns * BOARD.bayWidth);
+      expect(vertical).toBeLessThan(BOARD.bayHeight);
+    },
+  );
 });
 
 it("derives Board dimensions from configured Specs and rejects incomplete/invalid input", async () => {
@@ -40,7 +44,7 @@ it("derives Board dimensions from configured Specs and rejects incomplete/invali
   const { buildStartSpec, buildFinishSpec } = await import("./startFinish");
   const specs = ARC.map((slot) => {
     if (slot.kind !== "module") return slot.kind === "start" ? buildStartSpec() : buildFinishSpec();
-    const module = ALL_MODULES.find((entry) => entry.id === slot.fixedModuleId)!;
+    const module = COURSE_MODULES.find((entry) => entry.id === slot.fixedModuleId)!;
     return module.buildSpec(courseParamValues(module));
   });
   expect(buildBoard(specs)).toEqual(BOARD);

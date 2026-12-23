@@ -83,21 +83,8 @@ export function Board({ board }: BoardProps) {
         position={[centerX, (-board.rows * board.bayHeight) / 2 - 0.7, 0]}
       >
         <planeGeometry args={[width * 2, height * 4]} />
-        <meshStandardMaterial color="#526f60" roughness={1} />
+        <meshStandardMaterial color="#71a56d" roughness={1} />
       </mesh>
-      {[0, 1, 2, 3].map((tier) => (
-        <mesh
-          key={tier}
-          position={[
-            centerX,
-            (-board.rows * board.bayHeight) / 2 - 0.55 + tier * 0.26,
-            -4.8 - tier * 0.6,
-          ]}
-        >
-          <boxGeometry args={[board.columns * board.bayWidth + 6, 0.32 + tier * 0.3, 0.65]} />
-          <meshStandardMaterial color={tier % 2 === 0 ? "#b34e3f" : "#d9d3bb"} roughness={0.9} />
-        </mesh>
-      ))}
       <mesh position={[centerX, centerY, backstopZ]} receiveShadow>
         <boxGeometry args={[width, height, BACKSTOP_DEPTH]} />
         <meshStandardMaterial {...BOARD_MATERIAL} color="white" map={gridTexture} />

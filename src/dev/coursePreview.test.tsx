@@ -151,13 +151,13 @@ it("restarts every shared Module only on apply and keeps the active race identit
       .filter((module) => module.moduleId === "whoops")
       .every((module) => module.params.length === 2.8),
   ).toBe(true);
-  fireEvent.change(screen.getByRole("combobox", { name: "Module" }), {
-    target: { value: "pin-field" },
-  });
-  fireEvent.change(screen.getByRole("slider", { name: "Post spacing (m)" }), {
-    target: { value: "0.2" },
-  });
+  const selector = screen.getByRole("combobox", { name: "Module" });
+  expect(selector.querySelector('option[value="pin-field"]')).toBeNull();
+  expect(selector.querySelector('option[value="staircase"]')).toBeNull();
+  const length = screen.getByRole("slider", { name: "Length (m)" });
+  length.setAttribute("max", "10");
+  fireEvent.change(length, { target: { value: "9" } });
   fireEvent.click(restart);
-  expect(screen.getByRole("alert").textContent).toContain("rail gaps");
+  expect(screen.getByRole("alert").textContent).toContain("whoops.length");
   expect(live.current!.course).toBe(baseline);
 });

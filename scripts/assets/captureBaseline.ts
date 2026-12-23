@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { SphereGeometry, type BufferGeometry } from "three";
-import { courseParamValues, COURSE_MODULES } from "../../src/course/courseModules";
+import { courseParamValues, ASSET_MODULES } from "../../src/course/courseModules";
 import { buildStartSpec, buildFinishSpec } from "../../src/course/startFinish";
 import { raceVisibleSpec } from "../../src/course/render/raceVisuals";
 import { geometryForShape } from "../../src/modules/render/visualGeometry";
@@ -92,7 +92,7 @@ async function capture(id: AssetId, raw: Spec, values: unknown = null) {
 }
 
 await mkdir("assets/baseline", { recursive: true });
-for (const module of COURSE_MODULES)
+for (const module of ASSET_MODULES)
   await capture(
     module.id as AssetId,
     module.buildSpec(courseParamValues(module)),
@@ -147,7 +147,7 @@ await writeFile("assets/baseline/marble-styles.json", JSON.stringify(styles) + "
 await writeFile(
   "src/config/module-settings.json",
   JSON.stringify(
-    Object.fromEntries(COURSE_MODULES.map((m) => [m.id, courseParamValues(m)])),
+    Object.fromEntries(ASSET_MODULES.map((m) => [m.id, courseParamValues(m)])),
     null,
     2,
   ) + "\n",

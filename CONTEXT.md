@@ -83,6 +83,12 @@ _Avoid_: template, skeleton, recipe
 One position in the Arc, tagged with the Role a Module must have to fill it.
 _Avoid_: step, stage, spot
 
+**Express Lane**:
+A marked opening in the last Spillway bowl of a Course that lets a marble skip
+the rest of the bowl. Any marble may fall into it, whatever its position in the
+field.
+_Avoid_: shortcut, boost, fast lane
+
 ### Behaviour
 
 **Accel**:

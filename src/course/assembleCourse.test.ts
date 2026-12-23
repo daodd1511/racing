@@ -35,10 +35,10 @@ describe("assembleCourse", () => {
     (_index, selection) => {
       const course = assembleCourseFromRoleSelection(17, selection);
 
-      expect(course.board.rows).toBe(4);
-      expect(course.modules).toHaveLength(28);
-      expect(course.connectors).toHaveLength(29);
-      expect(course.checkpoints).toHaveLength(30);
+      expect(course.board.rows).toBe(3);
+      expect(course.modules).toHaveLength(21);
+      expect(course.connectors).toHaveLength(22);
+      expect(course.checkpoints).toHaveLength(23);
       expect(course.route[0]).toEqual(course.entry.position);
       expect(course.route.at(-1)).toEqual(course.exit.position);
       expect(
@@ -59,6 +59,27 @@ describe("assembleCourse", () => {
       }
     },
   );
+
+  it.each(Array.from({ length: 50 }, (_, seed) => seed))(
+    "leaves room for the broadcast camera before Finish on seed %i",
+    (seed) => {
+      const course = assembleCourse(seed);
+      const { entry, exit } = course.connectors.at(-1)!.spec.footprint;
+      expect(Math.abs(exit.position[0] - entry.position[0])).toBeGreaterThanOrEqual(2);
+    },
+  );
+
+  it("opens an Express Lane only in the last Spillway bowl", () => {
+    for (const options of [{}, { source: "authored" }] as const) {
+      const bowls = assembleCourse(7, options).modules.filter(
+        ({ moduleId }) => moduleId === "spillway-bowl",
+      );
+      const hasLane = bowls.map(({ spec }) =>
+        spec.visuals.some(({ id }) => id.endsWith("express-lane-collar")),
+      );
+      expect(hasLane).toEqual([false, false, false, false, true]);
+    }
+  });
 
   it("does not mutate source Module Specs", () => {
     const before = ALL_MODULES.map((module) =>
@@ -81,11 +102,12 @@ describe("assembleCourse", () => {
 it("keeps tuned Course defaults and inventory in the catalog", () => {
   expect(COURSE_MODULES.map(({ id }) => id)).toEqual([
     "chute",
-    "pin-field",
-    "staircase",
     "whoops",
     "switchback-fork",
     "spillway-bowl",
+    "whirligig",
+    "wrecking-bells",
+    "undertow",
   ]);
   const defaults = (id: string) =>
     courseParamValues(ALL_MODULES.find((module) => module.id === id)!);
@@ -100,11 +122,12 @@ it("keeps tuned Course defaults and inventory in the catalog", () => {
   });
   const ids = assembleCourse(7).modules.map(({ moduleId }) => moduleId);
   expect(ids.filter((id) => id === "chute")).toHaveLength(0);
-  expect(ids.filter((id) => id === "whoops")).toHaveLength(4);
-  expect(ids.filter((id) => id === "staircase")).toHaveLength(4);
-  expect(
-    ids.filter((id) => ["pin-field", "switchback-fork", "spillway-bowl"].includes(id)),
-  ).toHaveLength(20);
+  expect(ids.filter((id) => id === "whoops")).toHaveLength(3);
+  for (const id of ["staircase", "pin-field"]) expect(ids).not.toContain(id);
+  for (const id of ["whirligig", "wrecking-bells", "undertow"])
+    expect(ids.filter((item) => item === id)).toHaveLength(3);
+  expect(ids.filter((id) => id === "switchback-fork")).toHaveLength(4);
+  expect(ids.filter((id) => id === "spillway-bowl")).toHaveLength(5);
 });
 
 it("reassembles every authored instance, Board, Cells and connectors from shared settings", async () => {
@@ -153,5 +176,24 @@ it("rejects overlapping nonadjacent Slots on a configured Board", async () => {
     );
   } finally {
     rasterize.mockRestore();
+  }
+});
+
+it("keeps every moving obstacle aligned with its placed collider in both directions", () => {
+  const course = assembleCourse(7);
+  const initial = new Map(stepCourse(course, 0).map((t) => [t.id, t]));
+  const later = new Map(stepCourse(course, 0.37).map((t) => [t.id, t]));
+  for (const { moduleId, spec } of course.modules) {
+    if (!["undertow", "wrecking-bells", "whirligig"].includes(moduleId)) continue;
+    const moving = spec.colliders.filter((c) => c.kinematic);
+    expect(moving.length).toBeGreaterThan(0);
+    for (const part of moving) {
+      const pose = initial.get(part.id)!;
+      expect(spec.visuals.some((v) => v.id === part.id)).toBe(true);
+      part.position.forEach((value, i) => expect(pose.position![i]).toBeCloseTo(value, 8));
+      part.rotation.forEach((value, i) => expect(pose.rotation![i]).toBeCloseTo(value, 8));
+      expect(later.get(part.id)).toBeDefined();
+      expect(later.get(part.id)).not.toEqual(pose);
+    }
   }
 });

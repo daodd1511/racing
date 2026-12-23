@@ -1,3 +1,4 @@
+import { movingModules } from "../course/movingModules";
 import type { ParamValues } from "../modules/params";
 import { ALL_MODULES, type RegisteredModule } from "../modules/registry";
 import { moduleSettingsSchema } from "./settings";
@@ -7,6 +8,8 @@ import { loadAuthoredAsset } from "./catalog";
 import type { AssetId, ModuleTuning } from "./types";
 
 export function authoredModule(id: string): RegisteredModule {
+  const procedural = movingModules.find((module) => module.id === id);
+  if (procedural) return procedural;
   const original = ALL_MODULES.find((module) => module.id === id);
   if (!original) throw new Error(`Unknown authored Module ${id}`);
   const asset = loadAuthoredAsset(id as AssetId);

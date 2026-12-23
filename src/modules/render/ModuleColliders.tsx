@@ -234,7 +234,7 @@ function applyVisualTransforms(
 }
 
 export interface SpecVisualsProps {
-  readonly spec: Spec;
+  readonly spec: Pick<Spec, "colliders" | "visuals">;
   readonly transforms?: readonly KinematicTransform[];
   readonly readTransforms?: () => readonly KinematicTransform[];
 }

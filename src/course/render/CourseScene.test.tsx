@@ -10,6 +10,7 @@ import { CourseScene } from "./CourseScene";
 
 const renderCounts = vi.hoisted(() => ({
   board: 0,
+  festival: 0,
   movingSpecs: 0,
   staticSpecs: 0,
   readTransforms: undefined as undefined | (() => readonly unknown[]),
@@ -48,6 +49,13 @@ vi.mock("../../modules/render/StaticSpecVisuals", () => ({
   },
 }));
 
+vi.mock("./Festival", () => ({
+  Festival() {
+    renderCounts.festival += 1;
+    return null;
+  },
+}));
+
 vi.mock("./Board", () => ({
   Board() {
     renderCounts.board += 1;
@@ -68,6 +76,7 @@ function snapshot(elapsedSeconds: number): RaceSnapshot {
 
 beforeEach(() => {
   renderCounts.board = 0;
+  renderCounts.festival = 0;
   renderCounts.movingSpecs = 0;
   renderCounts.staticSpecs = 0;
 });
@@ -83,12 +92,14 @@ describe("CourseScene", () => {
 
     expect(initialStaticRenders).toBeGreaterThan(0);
     expect(renderCounts.board).toBe(1);
+    expect(renderCounts.festival).toBe(1);
     expect(initialMovingRenders).toBeGreaterThan(0);
 
     view.rerender(<CourseScene course={course} snapshot={snapshot(2)} />);
 
     expect(renderCounts.staticSpecs).toBe(initialStaticRenders);
     expect(renderCounts.board).toBe(1);
+    expect(renderCounts.festival).toBe(1);
     expect(renderCounts.movingSpecs).toBe(initialMovingRenders * 2);
   });
 });

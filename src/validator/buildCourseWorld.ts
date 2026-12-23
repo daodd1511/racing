@@ -115,7 +115,7 @@ export function buildCourseWorld(
   const built = buildWorld(courseSpecs(course));
   built.world.timestep = 1 / 60 / COURSE_SOLVER_SUBSTEPS;
   built.world.integrationParameters.numSolverIterations = COURSE_SOLVER_ITERATIONS;
-  built.world.integrationParameters.maxCcdSubsteps = 4;
+  built.world.integrationParameters.maxCcdSubsteps = 6;
   const colliderIdsByHandle = new Map<number, string>();
   for (const [id, collider] of built.colliders) {
     colliderIdsByHandle.set(collider.handle, id);

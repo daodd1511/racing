@@ -1,5 +1,5 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import * as THREE from "three";
 
 import type { Course } from "../course/types";
@@ -7,6 +7,7 @@ import type { RaceFrameRef, RaceSnapshot } from "./liveTypes";
 import { START_GRID_CAPACITY } from "../course/startFinish";
 import type { CameraMode } from "./types";
 import { decisiveMarbleTarget, marbleCameraTarget } from "./cameraTarget";
+import { sampleMarble } from "./interpolation";
 import { startingGridCameraTarget } from "./startAssignment";
 
 const BROADCAST_FOV = 45;
@@ -116,6 +117,19 @@ export function DecisiveCamera({
 }: DecisiveCameraProps) {
   const { board } = course;
   const { camera } = useThree();
+  const mechanisms = useMemo(
+    () =>
+      course.modules
+        .filter(({ moduleId }) => ["whirligig", "wrecking-bells", "undertow"].includes(moduleId))
+        .map(
+          ({
+            spec: {
+              footprint: { bounds },
+            },
+          }) => new THREE.Box3(new THREE.Vector3(...bounds.min), new THREE.Vector3(...bounds.max)),
+        ),
+    [course],
+  );
   const startingTarget = startingGridCameraTarget(course, startingGridSize);
   const targetRef = useRef(new THREE.Vector3(...startingTarget.position));
   const desiredTargetRef = useRef(new THREE.Vector3(...startingTarget.position));
@@ -236,6 +250,10 @@ export function DecisiveCamera({
       }
     }
 
+    const tracked = trackedMarbleIndexRef.current;
+    const transform = tracked === null ? undefined : snapshot?.marbleTransforms[tracked];
+    if (frameRef && transform) sampleMarble(frameRef, transform, desiredTargetRef.current);
+
     const switchProgress = THREE.MathUtils.clamp(
       1 - targetSwitchSecondsRef.current / TARGET_SWITCH_SECONDS,
       0,
@@ -253,6 +271,13 @@ export function DecisiveCamera({
     targetRef.current.lerp(desiredTargetRef.current, frameDamping(targetDamping, deltaSeconds));
     const framing = framingForMode(mode, followingRef.current);
     const { fov } = framing;
+    let lift = 0;
+    if (mode === "close-up" && followingRef.current) {
+      for (const bounds of mechanisms) {
+        const distance = bounds.distanceToPoint(targetRef.current);
+        lift = Math.max(lift, 1 - THREE.MathUtils.smootherstep(distance, 0, board.cellPitch * 9));
+      }
+    }
     const desiredPosition = desiredPositionRef.current.copy(targetRef.current);
     if (followingRef.current) {
       forwardRef.current
@@ -264,12 +289,12 @@ export function DecisiveCamera({
     // behind and above. A null snapshot therefore stays on the staged Start
     // grid instead of falling back to the unrelated Board center.
     desiredPosition
-      .addScaledVector(forward, -board.cellPitch * framing.trailCells)
-      .addScaledVector(WORLD_UP, board.cellPitch * framing.aboveCells);
+      .addScaledVector(forward, -board.cellPitch * (framing.trailCells + 1.5 * lift))
+      .addScaledVector(WORLD_UP, board.cellPitch * (framing.aboveCells + 4.2 * lift));
     desiredPosition.z += board.cellPitch * framing.outwardCells;
     desiredLookAtRef.current
       .copy(targetRef.current)
-      .addScaledVector(forward, board.cellPitch * framing.lookAheadCells);
+      .addScaledVector(forward, board.cellPitch * (framing.lookAheadCells - 6.5 * lift));
     const desiredLookAt = desiredLookAtRef.current;
 
     if (!initializedRef.current) {

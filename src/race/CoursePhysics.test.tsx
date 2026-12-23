@@ -1,9 +1,12 @@
 /** @vitest-environment happy-dom */
 
 import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { Quaternion, Vector3 } from "three";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { sampleMarble } from "./interpolation";
+import type { RaceFrameRef, RaceSnapshot } from "./liveTypes";
 import { CoursePhysics, type CoursePhysicsProps } from "./CoursePhysics";
 
 const runtime = vi.hoisted(() => {
@@ -40,7 +43,7 @@ const runtime = vi.hoisted(() => {
 
 const backlogRuntime = vi.hoisted(() => ({
   advance: vi.fn(() => ({
-    backlog: Object.freeze({ accumulatorSeconds: 0 }),
+    backlog: { pendingSeconds: 0 },
     stepTimes: [4],
   })),
 }));
@@ -57,7 +60,7 @@ vi.mock("@react-three/fiber", () => ({
 }));
 
 vi.mock("./fixedStepBacklog", () => ({
-  INITIAL_FIXED_STEP_BACKLOG: Object.freeze({ accumulatorSeconds: 0 }),
+  INITIAL_FIXED_STEP_BACKLOG: Object.freeze({ pendingSeconds: 0 }),
   advanceFixedStepBacklog: backlogRuntime.advance,
 }));
 
@@ -73,13 +76,25 @@ vi.mock("./CourseRaceRuntime", () => ({
       return this.#completed ? runtime.outcome : null;
     }
 
-    step() {
-      this.#completed = true;
+    step(time: number) {
+      this.#completed = time === 4;
       return Object.freeze({
-        snapshot: runtime.terminalSnapshot,
+        snapshot: this.#completed
+          ? runtime.terminalSnapshot
+          : {
+              ...runtime.initialSnapshot,
+              elapsedSeconds: time,
+              marbleTransforms: [
+                {
+                  marbleIndex: 0,
+                  position: [time, 0, 0],
+                  rotation: time === 1 ? [0, 0, 0, 1] : [0, 1, 0, 0],
+                },
+              ],
+            },
         contactEvents: Object.freeze([]),
         recoveredMarbleIndices: Object.freeze([]),
-        outcome: runtime.outcome,
+        outcome: this.#completed ? runtime.outcome : null,
       });
     }
 
@@ -136,4 +151,44 @@ it("publishes physics before default-priority visual frame callbacks", () => {
   };
   render(<CoursePhysics {...props} />);
   expect(runtime.priority).toBe(-2);
+});
+
+it("samples the last two ticks together for the camera and mesh between physics updates", async () => {
+  const frameRef: RaceFrameRef = { current: null };
+  const publish = (snapshot: RaceSnapshot) => {
+    frameRef.current = snapshot;
+  };
+  render(
+    <CoursePhysics
+      course={{} as never}
+      frameRef={frameRef}
+      onSnapshot={publish}
+      onOutcome={vi.fn()}
+      request={{ seed: 7, roster: ["A"], selectionMode: "first" }}
+    />,
+  );
+  await waitFor(() => expect(frameRef.current).toBe(runtime.initialSnapshot));
+  backlogRuntime.advance
+    .mockReturnValueOnce({ backlog: { pendingSeconds: 0 }, stepTimes: [1, 2] })
+    .mockReturnValueOnce({ backlog: { pendingSeconds: 1 / 120 }, stepTimes: [] });
+  runtime.frame!({}, 1 / 30);
+  const current = frameRef.current!.marbleTransforms[0];
+  const mesh = new Vector3();
+  const camera = new Vector3();
+  const rotation = new Quaternion();
+  sampleMarble(frameRef, current, mesh, rotation);
+  expect(mesh.x).toBe(1);
+  runtime.frame!({}, 1 / 120);
+  sampleMarble(frameRef, current, mesh, rotation);
+  sampleMarble(frameRef, current, camera);
+  expect(camera).toEqual(mesh);
+  expect(mesh.x).toBeCloseTo(1.5);
+  expect(rotation.y).toBeCloseTo(Math.SQRT1_2);
+  expect(rotation.w).toBeCloseTo(Math.SQRT1_2);
+  frameRef.interpolation!.recovered = [0];
+  sampleMarble(frameRef, current, mesh, rotation);
+  expect(mesh.x).toBe(2);
+  expect(rotation.y).toBe(1);
+  runtime.frame!({}, 1 / 60);
+  expect(frameRef.interpolation?.alpha).toBe(1);
 });

@@ -1,4 +1,4 @@
-import { ALL_MODULES } from "../modules/registry";
+import { COURSE_MODULES } from "./courseModules";
 import type { KinematicTransform, Spec } from "../modules/types";
 import { stepRotatingSpec } from "../modules/stepRotatingSpec";
 export { stepRotatingSpec } from "../modules/stepRotatingSpec";
@@ -24,7 +24,7 @@ function motionPlanFor(course: Course): CourseMotionPlan {
   if (cached !== undefined) return cached;
 
   const modules = course.modules.flatMap(({ moduleId, spec }) => {
-    const module = ALL_MODULES.find(({ id }) => id === moduleId);
+    const module = COURSE_MODULES.find(({ id }) => id === moduleId);
     if (!module) {
       throw new Error(`Course references unknown Module ${moduleId}`);
     }

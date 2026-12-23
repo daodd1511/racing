@@ -1,5 +1,6 @@
 import { Quaternion as ThreeQuaternion, Vector3 as ThreeVector3 } from "three";
 
+import { withExpressLane } from "./expressLane";
 import { withForkApproach } from "./forkApproach";
 import { obstacleVariant } from "./obstacleVariant";
 import { createSeededRandom, deriveRaceSeed } from "../race/random";
@@ -9,14 +10,13 @@ import { buildAuthoredSpec } from "../assets/buildAuthoredSpec";
 import { loadSavedModuleSettings, parseModuleSettings } from "../assets/settings";
 import type { ModuleSettings } from "../assets/types";
 import type { ParamValues } from "../modules/params";
-import { ALL_MODULES } from "../modules/registry";
 import type { Anchor, Cell, ColliderSpec, Role, Spec } from "../modules/types";
 import { SCALE } from "../race/scale";
 import type { Quaternion, Vector3 } from "../race/types";
 import { randomizedArc, selectRoleModules, type RoleSelection } from "./arc";
-import { buildBoard, SLOT_GAP, SAME_ROW_CONNECTOR_DROP } from "./board";
+import { buildBoard, slotApproach } from "./board";
 import { buildCourseConnector } from "./connectors";
-import { courseParamValues } from "./courseModules";
+import { COURSE_MODULES, courseParamValues } from "./courseModules";
 import {
   rasterizeAnchorSeamCells,
   rasterizeCuboidCells,
@@ -73,6 +73,7 @@ function localSpecForSlot(
   selection: RoleSelection,
   options: CourseAssemblyOptions,
   mirrored: boolean,
+  expressLane: boolean,
 ): Omit<SlotDraft, "placement"> {
   if (slot.kind !== "module") {
     return {
@@ -90,19 +91,21 @@ function localSpecForSlot(
   const module =
     options.source === "authored"
       ? authoredModule(moduleId)
-      : ALL_MODULES.find(({ id }) => id === moduleId);
+      : COURSE_MODULES.find(({ id }) => id === moduleId);
   if (!module || module.role !== slot.role) {
     throw new Error(`Module ${moduleId} does not satisfy Slot ${slot.slotIndex} Role ${slot.role}`);
   }
   const params = courseParamValues(module, options.settings);
   const spec = module.buildSpec(params);
+  const courseSpec =
+    moduleId === "switchback-fork"
+      ? withForkApproach(spec)
+      : expressLane
+        ? withExpressLane(spec)
+        : spec;
   return {
     slot,
-    localSpec: obstacleVariant(
-      moduleId,
-      moduleId === "switchback-fork" ? withForkApproach(spec) : spec,
-      mirrored,
-    ),
+    localSpec: obstacleVariant(moduleId, courseSpec, mirrored),
     moduleId,
     role: module.role,
     params,
@@ -124,20 +127,23 @@ function placeRows(
       (
         sum,
         {
+          slot,
           localSpec: {
             footprint: { bounds },
           },
         },
-      ) => sum + bounds.max[2] - bounds.min[2],
-      SLOT_GAP * (rowSlots.length - 1),
+        index,
+      ) => sum + bounds.max[2] - bounds.min[2] + (index > 0 ? slotApproach(slot).travel : 0),
+      0,
     );
     let cursor = -rowWidth / 2;
     for (const draft of rowSlots) {
       const { slot } = draft;
       const { bounds, entry, exit } = draft.localSpec.footprint;
       const sign = slot.direction === "right" ? 1 : -1;
-      const desiredEntryY =
-        previousExitY === undefined ? 0 : previousExitY - SAME_ROW_CONNECTOR_DROP;
+      const approach = slotApproach(slot);
+      if (previousExitY !== undefined) cursor += approach.travel;
+      const desiredEntryY = previousExitY === undefined ? 0 : previousExitY - approach.drop;
       const placement: CoursePlacement = {
         rotation: yaw(slot.direction),
         position: [
@@ -146,7 +152,7 @@ function placeRows(
           (sign * (entry.position[0] + exit.position[0])) / 2 + (row % 2 ? 1.25 : -1.25),
         ],
       };
-      cursor += bounds.max[2] - bounds.min[2] + SLOT_GAP;
+      cursor += bounds.max[2] - bounds.min[2];
       previousExitY = placement.position[1] + exit.position[1];
       rowDrafts.push({ ...draft, placement });
     }
@@ -393,8 +399,12 @@ export function assembleCourseFromRoleSelection(
       ? parseModuleSettings(options.settings ?? loadSavedModuleSettings())
       : undefined;
   const variants = createSeededRandom(deriveRaceSeed(seed, "course"));
-  const drafts = randomizedArc(seed).map((slot) =>
-    localSpecForSlot(slot, selection, { source, settings }, variants() < 0.5),
+  const arc = randomizedArc(seed);
+  const lastBowl = arc.findLast(
+    (slot) => slot.kind === "module" && slot.fixedModuleId === "spillway-bowl",
+  );
+  const drafts = arc.map((slot) =>
+    localSpecForSlot(slot, selection, { source, settings }, variants() < 0.5, slot === lastBowl),
   );
   const board = buildBoard(drafts.map((draft) => draft.localSpec));
   const slots = placeRows(drafts, board);

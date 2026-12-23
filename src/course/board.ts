@@ -1,16 +1,24 @@
-import { ALL_MODULES } from "../modules/registry";
 import type { Spec } from "../modules/types";
 import { SCALE } from "../race/scale";
 import type { Vector3 } from "../race/types";
 import { ARC, COURSE_COLUMNS, COURSE_ROWS } from "./arc";
 import { CONNECTOR_EDGE_CLEARANCE, HAIRPIN_REACH_PER_DROP } from "./connectors";
-import { courseParamValues } from "./courseModules";
+import { COURSE_MODULES, courseParamValues } from "./courseModules";
 import { buildFinishSpec, buildStartSpec } from "./startFinish";
-import type { BoardSpec } from "./types";
+import type { ArcSlot, BoardSpec } from "./types";
 
-export const SLOT_GAP = 7 * SCALE.cellPitch;
+const SLOT_GAP = 7 * SCALE.cellPitch;
+/** Matches the broadcast camera's trail, so the camera clears the last Module
+ * before the marble it follows reaches the finish line. */
+const FINISH_GAP = 20 * SCALE.cellPitch;
+const SAME_ROW_CONNECTOR_GRADE = 0.12;
 const connectorMargin = 2 * SCALE.cellPitch;
-export const SAME_ROW_CONNECTOR_DROP = SLOT_GAP * 0.12;
+
+/** Travel and descent of the same-row connector that leads into a Slot. */
+export function slotApproach(slot: ArcSlot): { readonly travel: number; readonly drop: number } {
+  const travel = slot.kind === "finish" ? FINISH_GAP : SLOT_GAP;
+  return { travel, drop: travel * SAME_ROW_CONNECTOR_GRADE };
+}
 
 function roundUpToCell(value: number): number {
   // Blender saves float32 frames; sub-micrometer roundoff must not add a whole Cell.
@@ -64,13 +72,18 @@ export function buildBoard(specs: readonly Spec[]): BoardSpec {
       minY = Infinity,
       maxY = -Infinity;
     const rowSlots = ARC.filter((item) => item.row === row);
-    let width = SLOT_GAP * (rowSlots.length - 1);
-    for (const slot of rowSlots) {
+    let width = 0;
+    for (const [index, slot] of rowSlots.entries()) {
       const size = sizes[slot.slotIndex];
+      if (index > 0) {
+        const approach = slotApproach(slot);
+        width += approach.travel;
+        entryY -= approach.drop;
+      }
       width += size.travel;
       minY = Math.min(minY, entryY + size.minYFromEntry);
       maxY = Math.max(maxY, entryY + size.maxYFromEntry);
-      entryY -= size.exitDrop + SAME_ROW_CONNECTOR_DROP;
+      entryY -= size.exitDrop;
     }
     widestRow = Math.max(widestRow, width);
     rowSpan = Math.max(rowSpan, maxY - minY);
@@ -106,7 +119,7 @@ export function buildBoard(specs: readonly Spec[]): BoardSpec {
 export const BOARD = buildBoard(
   ARC.map((slot) => {
     if (slot.kind !== "module") return slot.kind === "start" ? buildStartSpec() : buildFinishSpec();
-    const module = ALL_MODULES.find((entry) => entry.id === slot.fixedModuleId);
+    const module = COURSE_MODULES.find((entry) => entry.id === slot.fixedModuleId);
     if (!module) throw new Error(`Unknown Module ${slot.fixedModuleId}`);
     return module.buildSpec(courseParamValues(module));
   }),

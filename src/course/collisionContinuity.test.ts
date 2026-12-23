@@ -16,6 +16,46 @@ beforeAll(async () => {
 });
 
 describe("Course collision continuity", () => {
+  it("keeps travel through a fast connector consistent with the marble's velocity", () => {
+    const course = assembleCourse(7);
+    const { entry, exit } = course.connectors[2].spec.footprint;
+    const built = buildCourseWorld(course, assignStartPositions(7, 1));
+    const body = built.marbleBodies.get(0)!;
+    const start = new ThreeVector3(...entry.position);
+    const forward = new ThreeVector3(...entry.tangent);
+    const end = new ThreeVector3(...exit.position);
+    const tangent = new ThreeVector3(...exit.tangent);
+    let travel = 0;
+    let expected = 0;
+    let crossed = false;
+    try {
+      for (let tick = 1; tick <= 600; tick++) {
+        applyStep(stepCourse(course, tick / 60), built.kinematicBodies);
+        const before = new ThreeVector3().copy(body.translation());
+        const speed = new ThreeVector3().copy(body.linvel()).length();
+        built.world.step(built.eventQueue);
+        const after = new ThreeVector3().copy(body.translation());
+        if (
+          travel === 0 &&
+          (before.distanceTo(start) > SCALE.channelWidth / 2 ||
+            before.clone().sub(start).dot(forward) < 0)
+        )
+          continue;
+        expected += speed * built.world.timestep;
+        travel += after.distanceTo(before);
+        if (after.sub(end).dot(tangent) >= 0) {
+          crossed = true;
+          break;
+        }
+      }
+      expect(crossed).toBe(true);
+      expect(travel / expected).toBeGreaterThan(0.9);
+    } finally {
+      built.eventQueue.free();
+      built.world.free();
+    }
+  });
+
   it("keeps every connector exit below the visible-kick threshold", () => {
     const course = assembleCourse(3452377378);
     const moduleBySlot = new Map(course.modules.map((module) => [module.slotIndex, module]));

@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import { createSeededRandom, deriveRaceSeed } from "../race/random";
-import { ARC, randomizedArc, enumerateRoleSelections, selectRoleModules } from "./arc";
+import {
+  ARC,
+  BOWLS_PER_ROW,
+  COURSE_ROWS,
+  randomizedArc,
+  enumerateRoleSelections,
+  selectRoleModules,
+} from "./arc";
 
 describe("ARC", () => {
-  it("places seven full obstacles on each of four alternating rows", () => {
-    expect(ARC).toHaveLength(30);
+  it("places seven Modules on each of three alternating rows", () => {
+    expect(ARC).toHaveLength(23);
     expect(ARC[0].kind).toBe("start");
     expect(ARC.at(-1)?.kind).toBe("finish");
     for (let seed = 0; seed < 100; seed++) {
@@ -13,18 +20,19 @@ describe("ARC", () => {
       const modules = arc.filter((slot) => slot.kind === "module");
       for (let i = 1; i < modules.length; i++)
         expect(modules[i].fixedModuleId).not.toBe(modules[i - 1].fixedModuleId);
-      for (let row = 0; row < 4; row++) {
+      for (let row = 0; row < COURSE_ROWS; row++) {
         const slots = arc.filter((slot) => slot.row === row);
         const ids = modules.filter((slot) => slot.row === row).map((slot) => slot.fixedModuleId);
+        const count = (id: string) => ids.filter((candidate) => candidate === id).length;
         expect(ids).toHaveLength(7);
-        expect(new Set(ids)).toEqual(
-          new Set(["pin-field", "spillway-bowl", "switchback-fork", "staircase", "whoops"]),
-        );
-        const extras = ids.filter((id, index) => ids.indexOf(id) !== index);
-        expect(new Set(extras).size).toBe(2);
-        expect(
-          extras.every((id) => ["pin-field", "spillway-bowl", "switchback-fork"].includes(id!)),
-        ).toBe(true);
+        expect(count("whoops")).toBe(1);
+        expect(count("staircase")).toBe(0);
+        expect(count("pin-field")).toBe(0);
+        for (const id of ["whirligig", "undertow", "wrecking-bells"]) expect(count(id)).toBe(1);
+        if (row === 0) expect(ids[0]).toBe("whirligig");
+        if (row === COURSE_ROWS - 1) expect(ids.slice(-2)).toEqual(["wrecking-bells", "whoops"]);
+        expect(count("spillway-bowl")).toBe(BOWLS_PER_ROW[row]);
+        expect(count("switchback-fork")).toBe(3 - BOWLS_PER_ROW[row]);
         expect(slots.every((slot) => slot.direction === (row % 2 === 0 ? "right" : "left"))).toBe(
           true,
         );
@@ -35,11 +43,24 @@ describe("ARC", () => {
   });
 });
 
+it("never gives a row fewer Spillway bowls than the row above it", () => {
+  expect(BOWLS_PER_ROW).toEqual([1, 2, 2]);
+  expect(BOWLS_PER_ROW).toEqual([...BOWLS_PER_ROW].sort((left, right) => left - right));
+  expect(Math.max(...BOWLS_PER_ROW)).toBeLessThanOrEqual(3);
+});
+
+it("never places the Spillway bowl directly before Finish", () => {
+  for (let seed = 0; seed < 1000; seed++) {
+    const last = randomizedArc(seed).at(-2);
+    expect(last?.kind === "module" && last.fixedModuleId).not.toBe("spillway-bowl");
+  }
+});
+
 describe("Role selections", () => {
   it("enumerates the active Module combinations without accelerator Slots", () => {
     const selections = enumerateRoleSelections();
-    expect(selections).toHaveLength(3);
-    expect(new Set(selections.map((selection) => JSON.stringify(selection))).size).toBe(3);
+    expect(selections).toHaveLength(4);
+    expect(new Set(selections.map((selection) => JSON.stringify(selection))).size).toBe(4);
 
     expect(ARC.some((slot) => slot.kind === "module" && slot.role === "accel")).toBe(false);
   });

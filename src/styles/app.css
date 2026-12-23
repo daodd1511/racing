@@ -1765,3 +1765,11 @@ button {
     transition-duration: 1ms !important;
   }
 }
+
+.setup-screen__lab {
+  justify-self: center;
+  margin-top: 1.2rem;
+  color: var(--ink-700);
+  font-size: 0.85rem;
+  text-underline-offset: 0.2rem;
+}

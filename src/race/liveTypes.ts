@@ -46,4 +46,9 @@ export type RaceOutcome =
 /** Direct presentation channel; replaced when the Course or request changes. */
 export interface RaceFrameRef {
   current: RaceSnapshot | null;
+  interpolation?: {
+    previous: RaceSnapshot;
+    recovered: readonly number[];
+    alpha: number;
+  };
 }

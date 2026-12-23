@@ -43,6 +43,7 @@ export function LiveRace({
   useEffect(
     () => () => {
       frameRef.current = null;
+      delete frameRef.interpolation;
     },
     [frameRef],
   );
@@ -61,6 +62,7 @@ export function LiveRace({
     <>
       <CoursePhysics
         key={`${request.seed}:${request.selectionMode}:${request.roster.join("\u0000")}`}
+        frameRef={frameRef}
         course={course}
         request={request}
         onContact={onContact}

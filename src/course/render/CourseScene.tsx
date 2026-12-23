@@ -1,17 +1,20 @@
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { memo, useEffect, useMemo, useRef } from "react";
+import { memo, useMemo, useRef } from "react";
 import * as THREE from "three";
 
 import { AuthoredMarbleGeometry } from "../../assets/render/AuthoredVisuals";
 import type { Course } from "../types";
+import type { Spec } from "../../modules/types";
 import { SpecVisuals } from "../../modules/render/ModuleColliders";
 import { StaticSpecVisuals } from "../../modules/render/StaticSpecVisuals";
 import { stepCourse } from "../stepCourse";
 import { createMarbleStyles, type MarbleStyle } from "../../render/marbleStyles";
 import { marbleStripeTexture } from "../../render/marbleSkin";
+import { sampleMarble } from "../../race/interpolation";
 import { SCALE } from "../../race/scale";
 import type { MarbleTransform, RaceFrameRef, RaceSnapshot } from "../../race/liveTypes";
+import { Festival } from "./Festival";
 import { Board } from "./Board";
 import { raceVisibleSpec } from "./raceVisuals";
 
@@ -20,11 +23,6 @@ const FALLBACK_MARBLE_STYLE: MarbleStyle = Object.freeze({
   accentColor: "#12171c",
   pattern: "stripe",
 });
-const MARBLE_RENDER_DAMPING = 30;
-
-function frameDamping(rate: number, deltaSeconds: number): number {
-  return 1 - Math.exp(-rate * deltaSeconds);
-}
 
 export interface CourseSceneProps {
   readonly course: Course;
@@ -35,35 +33,47 @@ export interface CourseSceneProps {
   readonly stagedMarbleTransforms?: readonly MarbleTransform[];
 }
 
-function sceneSpecs(course: Course) {
-  return [
-    { id: "start", spec: course.start },
-    ...course.modules.map(({ slotIndex, spec }) => ({ id: `module-${slotIndex}`, spec })),
-    ...course.connectors.map(({ id, spec }) => ({ id, spec })),
-    { id: "finish", spec: course.finish },
-  ];
+function splitVisuals(course: Course) {
+  const specs = [
+    course.start,
+    ...course.modules.map((m) => m.spec),
+    ...course.connectors.map((c) => c.spec),
+    course.finish,
+  ].map(raceVisibleSpec);
+  const colliders = specs.flatMap((spec) => spec.colliders.filter((c) => c.kinematic));
+  const ids = new Set(colliders.map((c) => c.id));
+  const moving = {
+    colliders,
+    visuals: specs.flatMap((spec) => spec.visuals.filter((v) => ids.has(v.id))),
+  };
+  const fixed = specs.map((spec) => ({
+    ...spec,
+    visuals: spec.visuals.filter((v) => !ids.has(v.id)),
+  }));
+  return { fixed, moving };
 }
 
-function hasKinematicVisuals({ spec }: ReturnType<typeof sceneSpecs>[number]): boolean {
-  return spec.colliders.some(({ kinematic }) => kinematic === true);
-}
-
-const StaticCourse = memo(function StaticCourse({ course }: { readonly course: Course }) {
-  const visibleSpecs = useMemo(
-    () =>
-      sceneSpecs(course)
-        .filter((entry) => !hasKinematicVisuals(entry))
-        .map(({ id, spec }) => ({ id, spec: raceVisibleSpec(spec) })),
-    [course],
-  );
-
+const StaticCourse = memo(function StaticCourse({
+  course,
+  specs,
+}: {
+  readonly course: Course;
+  readonly specs: readonly Spec[];
+}) {
   return (
     <>
       <Board board={course.board} />
-      <StaticSpecVisuals specs={visibleSpecs.map(({ spec }) => spec)} />
+      <Festival course={course} />
+      <StaticSpecVisuals specs={specs} />
     </>
   );
 });
+
+function presentationTime(frame: RaceFrameRef) {
+  const time = frame.current?.elapsedSeconds ?? 0;
+  const blend = frame.interpolation;
+  return blend ? THREE.MathUtils.lerp(blend.previous.elapsedSeconds, time, blend.alpha) : time;
+}
 
 function Marble({
   style,
@@ -84,35 +94,19 @@ function Marble({
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
   const labelRef = useRef<THREE.Group>(null);
-  const targetPositionRef = useRef(new THREE.Vector3(...position));
-  const targetRotationRef = useRef(new THREE.Quaternion(...rotation));
   const initialPositionRef = useRef(position);
   const initialRotationRef = useRef(rotation);
-  const sourceRef = useRef(frameRef);
 
-  useEffect(() => {
-    targetPositionRef.current.set(...position);
-    targetRotationRef.current.set(...rotation).normalize();
-  }, [position, rotation]);
-
-  useFrame((_, deltaSeconds) => {
+  useFrame(() => {
     const mesh = meshRef.current;
-    if (mesh === null) return;
-    if (sourceRef.current !== frameRef) {
-      sourceRef.current = frameRef;
+    if (!mesh) return;
+    const live = frameRef?.current?.marbleTransforms[marbleIndex];
+    if (frameRef && live) {
+      sampleMarble(frameRef, live, mesh.position, mesh.quaternion);
+    } else {
       mesh.position.set(...position);
-      mesh.quaternion.set(...rotation);
-      targetPositionRef.current.set(...position);
-      targetRotationRef.current.set(...rotation);
+      mesh.quaternion.set(...rotation).normalize();
     }
-    const liveTransform = frameRef?.current?.marbleTransforms[marbleIndex];
-    if (liveTransform) {
-      targetPositionRef.current.set(...liveTransform.position);
-      targetRotationRef.current.set(...liveTransform.rotation).normalize();
-    }
-    const damping = frameDamping(MARBLE_RENDER_DAMPING, deltaSeconds);
-    mesh.position.lerp(targetPositionRef.current, damping);
-    mesh.quaternion.slerp(targetRotationRef.current, damping);
     labelRef.current?.position.copy(mesh.position);
   });
 
@@ -167,24 +161,17 @@ export function CourseScene({
   const marbleTransforms =
     (frameRef ? frameRef.current : snapshot)?.marbleTransforms ?? stagedMarbleTransforms;
   const styles = marbleStyles ?? createMarbleStyles(marbleTransforms.length);
-  const transforms = stepCourse(course, snapshot?.elapsedSeconds ?? 0);
+  const time = snapshot?.elapsedSeconds ?? 0;
+  const transforms = useMemo(() => stepCourse(course, time), [course, time]);
   const readTransforms = frameRef
-    ? () => stepCourse(course, frameRef.current?.elapsedSeconds ?? 0)
+    ? () => stepCourse(course, presentationTime(frameRef))
     : undefined;
-  const movingSpecs = useMemo(
-    () =>
-      sceneSpecs(course)
-        .filter(hasKinematicVisuals)
-        .map(({ id, spec }) => ({ id, spec: raceVisibleSpec(spec) })),
-    [course],
-  );
+  const { fixed, moving } = useMemo(() => splitVisuals(course), [course]);
 
   return (
     <group name="course-scene">
-      <StaticCourse course={course} />
-      {movingSpecs.map(({ id, spec }) => (
-        <SpecVisuals key={id} spec={spec} transforms={transforms} readTransforms={readTransforms} />
-      ))}
+      <StaticCourse course={course} specs={fixed} />
+      <SpecVisuals spec={moving} transforms={transforms} readTransforms={readTransforms} />
       {marbleTransforms.map(({ marbleIndex, position, rotation }) => (
         <Marble
           key={marbleIndex}

@@ -198,6 +198,7 @@ function racewayDetails(visual: VisualSpec): readonly VisualSpec[] {
   const [width, height, depth] = visual.shape.halfExtents;
   if (/(?:^|[:-])rail-(?:left|right)(?:-\d+)?$/.test(visual.id)) {
     const halfHeight = VISIBLE_RAIL_HEIGHT / 2;
+    const stripes = Math.round(depth / 0.095);
     return [
       {
         ...visual,
@@ -205,6 +206,17 @@ function racewayDetails(visual: VisualSpec): readonly VisualSpec[] {
         position: offsetVisual(visual, halfHeight - height),
         shape: { kind: "cuboid", halfExtents: [width, halfHeight, depth] },
       },
+      ...Array.from({ length: stripes }, (_, i): VisualSpec => ({
+        id: visual.id + "-stripe-" + i,
+        shape: { kind: "cuboid", halfExtents: [width + 0.0004, 0.004, depth / (2 * stripes)] },
+        rotation: visual.rotation,
+        position: offsetVisual(
+          visual,
+          VISIBLE_RAIL_HEIGHT - height - 0.003,
+          depth * ((2 * i + 1) / stripes - 1),
+        ),
+        material: { color: "#fff2d0", metalness: 0, roughness: 0.6 },
+      })),
     ];
   }
   if (!/(?:^|:)tread-floor-\d+$/.test(visual.id)) return [visual];

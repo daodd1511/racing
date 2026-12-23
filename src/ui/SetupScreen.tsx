@@ -264,6 +264,9 @@ export function SetupScreen({
               Release the marbles
             </button>
           </form>
+          <a className="setup-screen__lab" href="./showcase.html?lab">
+            Try five obstacles in the lab →
+          </a>
         </div>
         <div aria-hidden="true" className="setup-screen__marbles">
           <span />

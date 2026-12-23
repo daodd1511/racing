@@ -11,6 +11,7 @@ import type { RaceContactEvent, RaceOutcome, RaceRequest, RaceSnapshot } from ".
 import {
   advanceWatchdog,
   createRaceProgress,
+  projectBeforeCheckpoint,
   projectMarbleOntoCourse,
   recordCheckpoint,
   recordFinish,
@@ -43,6 +44,17 @@ interface MarbleObservation {
   readonly position: Vector3;
   readonly projection: MarbleRouteProjection;
   readonly recovered: boolean;
+}
+
+function insideRouteCorridor(position: Vector3, point: Vector3): boolean {
+  const dx = position[0] - point[0];
+  const height = position[1] - point[1];
+  const dz = position[2] - point[2];
+  return (
+    dx * dx + dz * dz <= OFF_TRACK_RECOVERY_RADIUS ** 2 &&
+    height <= RAIL_HEIGHT + SCALE.marbleRadius * 2 &&
+    height >= -BELOW_TRACK_RECOVERY_DISTANCE
+  );
 }
 
 function dotVelocity(body: RAPIER.RigidBody, tangent: readonly number[]): number {
@@ -316,9 +328,26 @@ export class CourseRaceRuntime {
     this.#built.world.free();
   }
 
+  #insideRecoveryArea(passed: number, position: Vector3): boolean {
+    const ahead = this.#recoveryBoxesByCheckpoint.get(passed + 1);
+    if (ahead && containsRecoveryPoint(ahead, position)) return true;
+
+    // Checkpoint credit is permanent, but a rebound can carry a marble back across the exit.
+    const behind = this.#recoveryBoxesByCheckpoint.get(passed);
+    if (passed < 0) return false;
+    const exit = this.#course.checkpoints[passed].anchor;
+    const along = exit.tangent.reduce(
+      (sum, component, axis) => sum + component * (position[axis] - exit.position[axis]),
+      0,
+    );
+    if (along >= 0) return false;
+    if (behind && containsRecoveryPoint(behind, position)) return true;
+    const previous = projectBeforeCheckpoint(this.#course, passed, position);
+    return insideRouteCorridor(position, previous.point);
+  }
+
   #recoverOffTrackMarbles(): ReadonlyMap<number, MarbleObservation> {
     const observations = new Map<number, MarbleObservation>();
-    const recoveryDistanceSquared = OFF_TRACK_RECOVERY_RADIUS ** 2;
     const safeDistanceSquared = LAST_SAFE_CORRIDOR_RADIUS ** 2;
 
     for (const [marbleIndex, body] of this.#built.marbleBodies) {
@@ -326,19 +355,9 @@ export class CourseRaceRuntime {
       let position: Vector3 = [translation.x, translation.y, translation.z];
       let projection = projectMarbleOntoCourse(this.#progress, marbleIndex, position);
       const heightAboveRoute = position[1] - projection.point[1];
-      // A checkpoint is at the Module exit; the next checkpoint identifies
-      // the Module with positive-length overlap in the active route interval.
-      const boxes = this.#recoveryBoxesByCheckpoint.get(
-        this.#progress.passedCheckpoints[marbleIndex] + 1,
-      );
-      const insideArea = boxes !== undefined && containsRecoveryPoint(boxes, position);
-      const dx = position[0] - projection.point[0];
-      const dz = position[2] - projection.point[2];
       const recovered =
-        !insideArea &&
-        (dx * dx + dz * dz > recoveryDistanceSquared ||
-          heightAboveRoute > RAIL_HEIGHT + SCALE.marbleRadius * 2 ||
-          heightAboveRoute < -BELOW_TRACK_RECOVERY_DISTANCE);
+        !insideRouteCorridor(position, projection.point) &&
+        !this.#insideRecoveryArea(this.#progress.passedCheckpoints[marbleIndex], position);
 
       if (recovered) {
         const safe = this.#lastSafeTransforms.get(marbleIndex)!;

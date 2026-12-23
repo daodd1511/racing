@@ -168,3 +168,48 @@ it("allows a marble to hop along the inside of a rail", () => {
     runtime.dispose();
   }
 });
+
+it.each([
+  { section: "start ramp", seed: 2, marble: 11, checkpoint: 0, rollback: 0.5, seconds: 15 },
+  { section: "Spillway bowl chute", seed: 7, marble: 4, checkpoint: 17, rollback: 1, seconds: 120 },
+])(
+  "lets a Whirligig rebound roll back up the $section without a reset or second split",
+  ({ seed, marble, checkpoint, rollback, seconds }) => {
+    const course = assembleCourse(seed);
+    const runtime = new CourseRaceRuntime(course, {
+      seed,
+      roster: Array.from({ length: 15 }, (_, i) => String(i)),
+      selectionMode: "last",
+    });
+    const exit = course.checkpoints[checkpoint].anchor;
+    let split: number | null = null;
+    let furthestBack = 0;
+    try {
+      for (let tick = 1; tick <= seconds * 60; tick++) {
+        const step = runtime.step(tick / 60);
+        if (step.recoveredMarbleIndices.includes(marble)) {
+          throw new Error(`Unexpected recovery at ${tick / 60}s`);
+        }
+        const snapshot = step.snapshot;
+        const passed = snapshot.passedCheckpoints[marble];
+        if (passed < checkpoint) continue;
+        split ??= snapshot.splitTimes[marble][checkpoint];
+        if (passed > checkpoint) break;
+        const position = snapshot.marbleTransforms[marble].position;
+        const distance = exit.tangent.reduce(
+          (sum, component, axis) => sum + component * (exit.position[axis] - position[axis]),
+          0,
+        );
+        furthestBack = Math.max(furthestBack, distance);
+      }
+      const final = runtime.currentSnapshot;
+      expect(furthestBack).toBeGreaterThan(rollback);
+      expect(final.passedCheckpoints[marble]).toBeGreaterThan(checkpoint);
+      expect(split).not.toBeNull();
+      expect(final.splitTimes[marble][checkpoint]).toBe(split);
+    } finally {
+      runtime.dispose();
+    }
+  },
+  120_000,
+);

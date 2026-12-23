@@ -139,6 +139,17 @@ export function projectMarbleOntoCourse(
   return projectOntoRoute(state.course.route, position, projectionInterval(state, marbleIndex));
 }
 
+export function projectBeforeCheckpoint(
+  course: Course,
+  checkpoint: number,
+  position: Vector3,
+): MarbleRouteProjection {
+  return projectOntoRoute(course.route, position, [
+    course.checkpoints[checkpoint - 1]?.routeDistance ?? 0,
+    course.checkpoints[checkpoint].routeDistance,
+  ]);
+}
+
 function rankedIndices(
   routeDistances: readonly number[],
   finishOrder: readonly number[],

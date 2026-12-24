@@ -25,8 +25,6 @@ export interface AppProps {
   readonly onRaceOutcome?: (outcome: RaceOutcome) => void;
 }
 
-const RESULT_REVEAL_DELAY_MS = 800;
-
 function createBrowserStore(): RaceStore {
   return createRaceStore(window.localStorage);
 }
@@ -52,33 +50,6 @@ function createCommittedRaceRecord({
     finishOrder: Object.freeze([...outcome.finishOrder]),
     finalRanking: Object.freeze([...outcome.finalRanking]),
   });
-}
-
-function FrozenRace({
-  course,
-  request,
-  snapshot,
-  cameraMode,
-  children,
-}: {
-  readonly course: Course;
-  readonly request: RaceRequest;
-  readonly snapshot: RaceSnapshot;
-  readonly cameraMode: CameraMode;
-  readonly children: ReactNode;
-}) {
-  return (
-    <div className="terminal-race">
-      <BroadcastRace
-        cameraMode={cameraMode}
-        course={course}
-        frozen
-        request={request}
-        snapshot={snapshot}
-      />
-      {children === null ? null : <div className="terminal-race__overlay">{children}</div>}
-    </div>
-  );
 }
 
 export function App({
@@ -111,17 +82,6 @@ export function App({
       }
     };
   }, [createAudio]);
-
-  useEffect(() => {
-    if (session.kind !== "result" || session.revealVisible) {
-      return;
-    }
-
-    const timer = window.setTimeout(() => {
-      dispatch({ kind: "show-result", seed: session.request.seed });
-    }, RESULT_REVEAL_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [session]);
 
   function resetRaceReferences(): void {
     snapshotRef.current = null;
@@ -242,51 +202,42 @@ export function App({
         selectionMode={session.selectionMode}
       />
     );
-  } else if (session.kind === "racing") {
-    content = (
-      <BroadcastRace
-        cameraMode={cameraMode}
-        course={session.course}
-        onContact={onRaceContact === undefined ? undefined : handleContact}
-        onOutcome={handleOutcome}
-        onSnapshot={handleSnapshot}
-        request={session.request}
-      />
-    );
-  } else if (session.kind === "result") {
-    content = (
-      <FrozenRace
-        cameraMode={cameraMode}
-        course={session.course}
-        request={session.request}
-        snapshot={session.snapshot}
-      >
-        {session.revealVisible ? (
-          <ResultPanel
-            finalRanking={session.record.finalRanking}
-            onNewRace={handleNewRace}
-            request={session.request}
-            selectedMarbleIndex={session.record.selectedMarbleIndex}
-            snapshot={session.snapshot}
-          />
-        ) : null}
-      </FrozenRace>
-    );
   } else {
+    const racing = session.kind === "racing";
     content = (
-      <FrozenRace
-        cameraMode={cameraMode}
-        course={session.course}
-        request={session.request}
-        snapshot={session.snapshot}
-      >
-        <WatchdogPanel
-          onBackToSetup={handleBackToSetup}
-          onRetryRace={handleRetryRace}
-          outcome={session.outcome}
+      <div className={racing ? undefined : "terminal-race"}>
+        <BroadcastRace
+          key={session.request.seed}
+          cameraMode={cameraMode}
+          course={session.course}
           request={session.request}
+          frozen={!racing}
+          snapshot={racing ? null : session.snapshot}
+          onContact={racing && onRaceContact !== undefined ? handleContact : undefined}
+          onOutcome={racing ? handleOutcome : undefined}
+          onSnapshot={racing ? handleSnapshot : undefined}
         />
-      </FrozenRace>
+        {!racing && (
+          <div className="terminal-race__overlay">
+            {session.kind === "result" ? (
+              <ResultPanel
+                finalRanking={session.record.finalRanking}
+                onNewRace={handleNewRace}
+                request={session.request}
+                selectedMarbleIndex={session.record.selectedMarbleIndex}
+                snapshot={session.snapshot}
+              />
+            ) : (
+              <WatchdogPanel
+                onBackToSetup={handleBackToSetup}
+                onRetryRace={handleRetryRace}
+                outcome={session.outcome}
+                request={session.request}
+              />
+            )}
+          </div>
+        )}
+      </div>
     );
   }
 

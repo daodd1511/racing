@@ -100,7 +100,7 @@ describe("reduceSession", () => {
     ).toBe(active);
   });
 
-  it("enters a hidden result only for the active completed race", () => {
+  it("enters the result only for the active completed race", () => {
     const result = reduceSession(racingSession(), {
       kind: "complete-race",
       outcome: completedOutcome,
@@ -108,11 +108,7 @@ describe("reduceSession", () => {
       record,
     });
 
-    expect(result).toMatchObject({ kind: "result", revealVisible: false, record });
-    expect(reduceSession(result, { kind: "show-result", seed: 7 })).toMatchObject({
-      kind: "result",
-      revealVisible: true,
-    });
+    expect(result).toMatchObject({ kind: "result", record });
     expect(
       reduceSession(result, {
         kind: "complete-race",

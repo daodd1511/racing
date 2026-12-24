@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -235,7 +235,7 @@ describe("App", () => {
     expect(onRaceOutcome).toHaveBeenCalledWith(broadcastRuntime.outcome);
   });
 
-  it("commits and freezes one completed race before revealing its result", () => {
+  it("shows the winner immediately and preserves the broadcast when the race ends", () => {
     vi.useFakeTimers();
     const store = createStore();
     const appendCommittedRace = vi.spyOn(store, "appendCommittedRace");
@@ -254,6 +254,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Release the marbles" }));
     fireEvent.click(screen.getByRole("button", { name: "Emit race snapshot" }));
     fireEvent.click(screen.getByRole("button", { name: "Emit race contact" }));
+    const broadcast = screen.getByLabelText("Mock live broadcast");
     fireEvent.click(screen.getByRole("button", { name: "Emit duplicate outcomes" }));
 
     expect(audio.startMusic).toHaveBeenCalledWith(expect.objectContaining({ id: "final-lap" }));
@@ -268,12 +269,7 @@ describe("App", () => {
     );
     expect(audio.stopMusic).toHaveBeenCalledOnce();
     expect(screen.getByText("Frozen race")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Blake" })).toBeNull();
-
-    act(() => {
-      vi.advanceTimersByTime(800);
-    });
-
+    expect(screen.getByLabelText("Mock live broadcast")).toBe(broadcast);
     expect(screen.getByRole("heading", { name: "Blake" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "New race" }));
@@ -330,7 +326,7 @@ describe("App", () => {
     expect(screen.getByLabelText("Race Roster")).toBeTruthy();
   });
 
-  it("cancels a pending reveal when the app unmounts", () => {
+  it("leaves no pending reveal timer before or after unmount", () => {
     vi.useFakeTimers();
     const { unmount } = render(
       <App
@@ -344,7 +340,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Release the marbles" }));
     fireEvent.click(screen.getByRole("button", { name: "Emit race snapshot" }));
     fireEvent.click(screen.getByRole("button", { name: "Emit race outcome" }));
-    expect(vi.getTimerCount()).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
 
     unmount();
 

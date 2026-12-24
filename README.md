@@ -25,8 +25,8 @@ pnpm preview         # serve the production build locally
 drives the live viewport, minimap, and standings; it does not preselect a
 result.
 
-On a completed race, the Course freezes immediately, the selected name is
-recorded once, and the result appears after a short reveal delay. If the
+When the race ends, the app freezes the Course, records the selected name
+once, and shows the result immediately. If the
 watchdog reaches its simulation limit, the app records no result and offers a
 new-seed retry or a return to setup.
 

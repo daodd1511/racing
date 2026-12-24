@@ -5,6 +5,7 @@ import {
   marbleStripeBackground,
   type MarbleStyle,
 } from "../render/marbleStyles";
+import { Confetti, WinnerCrest } from "./WinnerCelebration";
 import { formatRaceTime } from "./Standings";
 
 export interface ResultPanelProps {
@@ -28,22 +29,37 @@ function stripeBackground(style: MarbleStyle | undefined): string {
 }
 
 function RaceOrder({
-  heading,
+  selectedMarbleIndex,
   order,
   roster,
   marbleStyles,
 }: {
-  readonly heading: string;
+  readonly selectedMarbleIndex: number;
   readonly order: readonly number[];
   readonly roster: readonly string[];
   readonly marbleStyles: readonly MarbleStyle[];
 }) {
   return (
-    <section className="result-panel__order" aria-label={heading}>
-      <h2>{heading}</h2>
-      <ol>
+    <details
+      className="result-panel__order"
+      open={order.length <= 5}
+      onToggle={({ currentTarget }) => {
+        if (currentTarget.open) {
+          currentTarget
+            .querySelector('[aria-current="true"]')
+            ?.scrollIntoView({ block: "nearest" });
+        }
+      }}
+    >
+      <summary>
+        Final ranking <span>{order.length}</span>
+      </summary>
+      <ol aria-label="Final ranking">
         {order.map((marbleIndex, index) => (
-          <li key={`${heading}-${marbleIndex}`}>
+          <li
+            key={marbleIndex}
+            aria-current={marbleIndex === selectedMarbleIndex ? "true" : undefined}
+          >
             <span className="result-panel__rank">{String(index + 1).padStart(2, "0")}</span>
             <span
               aria-hidden="true"
@@ -52,11 +68,12 @@ function RaceOrder({
                 background: stripeBackground(marbleStyles[marbleIndex]),
               }}
             />
-            {marbleName(roster, marbleIndex)}
+            <span>{marbleName(roster, marbleIndex)}</span>
+            {marbleIndex === selectedMarbleIndex && <strong>Selected</strong>}
           </li>
         ))}
       </ol>
-    </section>
+    </details>
   );
 }
 
@@ -72,42 +89,62 @@ export function ResultPanel({
   const selectedStyle = marbleStyles[selectedMarbleIndex];
 
   return (
-    <section aria-labelledby="result-panel-title" className="result-panel">
-      <p className="result-panel__label">{DEFAULT_RACE_CONFIG.resultLabel}</p>
-      <div className="result-panel__selection">
-        <span
-          aria-label={`Selected marble: ${selectedName}, ${selectedStyle?.pattern ?? "solid"} pattern`}
-          className="result-panel__marble"
-          style={{
-            background: stripeBackground(selectedStyle),
-            borderColor: selectedStyle?.accentColor ?? "#12171c",
-          }}
+    <>
+      <Confetti seed={request.seed} />
+      <section aria-labelledby="result-panel-title" className="result-panel">
+        <div className="result-panel__selection">
+          <div className="result-panel__crest">
+            <span
+              aria-label={`Selected marble: ${selectedName}, ${selectedStyle?.pattern ?? "solid"} pattern`}
+              className="result-panel__marble"
+              style={{
+                background: stripeBackground(selectedStyle),
+                borderColor: selectedStyle?.accentColor ?? "#12171c",
+              }}
+            />
+            <WinnerCrest />
+          </div>
+          <p className="result-panel__label">{DEFAULT_RACE_CONFIG.resultLabel}</p>
+          <h1 aria-live="polite" id="result-panel-title">
+            {selectedName}
+          </h1>
+        </div>
+        <dl className="result-panel__details">
+          <div>
+            <dt>Seed</dt>
+            <dd>{request.seed}</dd>
+          </div>
+          <div>
+            <dt>Selection Mode</dt>
+            <dd>{selectionModeLabel(request.selectionMode)}</dd>
+          </div>
+          <div>
+            <dt>Simulation time</dt>
+            <dd>{formatRaceTime(snapshot.elapsedSeconds)}</dd>
+          </div>
+        </dl>
+        <RaceOrder
+          selectedMarbleIndex={selectedMarbleIndex}
+          marbleStyles={marbleStyles}
+          order={finalRanking}
+          roster={request.roster}
         />
-        <h1 id="result-panel-title">{selectedName}</h1>
-      </div>
-      <dl className="result-panel__details">
-        <div>
-          <dt>Seed</dt>
-          <dd>{request.seed}</dd>
-        </div>
-        <div>
-          <dt>Selection Mode</dt>
-          <dd>{selectionModeLabel(request.selectionMode)}</dd>
-        </div>
-        <div>
-          <dt>Simulation time</dt>
-          <dd>{formatRaceTime(snapshot.elapsedSeconds)}</dd>
-        </div>
-      </dl>
-      <RaceOrder
-        heading="Final ranking"
-        marbleStyles={marbleStyles}
-        order={finalRanking}
-        roster={request.roster}
-      />
-      <button className="result-panel__new-race" onClick={onNewRace} type="button">
-        New race
-      </button>
-    </section>
+        <button className="result-panel__new-race" onClick={onNewRace} type="button">
+          New race
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          >
+            <path d="M2 12H21M13 4L21 12L13 20" />
+          </svg>
+        </button>
+      </section>
+    </>
   );
 }

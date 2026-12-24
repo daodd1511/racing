@@ -20,7 +20,6 @@ export interface ResultSession {
   readonly course: Course;
   readonly snapshot: RaceSnapshot;
   readonly record: CommittedRaceRecord;
-  readonly revealVisible: boolean;
 }
 
 export interface FailedSession {
@@ -48,7 +47,6 @@ export type AppAction =
       readonly outcome: Extract<RaceOutcome, { readonly kind: "watchdog" }>;
       readonly snapshot: RaceSnapshot;
     }
-  | { readonly kind: "show-result"; readonly seed: number }
   | { readonly kind: "retry-race"; readonly request: RaceRequest; readonly course: Course }
   | { readonly kind: "return-to-setup" };
 
@@ -120,7 +118,6 @@ export function reduceSession(session: AppSession, action: AppAction): AppSessio
         course: session.course,
         snapshot: action.snapshot,
         record: immutableRecord(action.record),
-        revealVisible: false,
       });
     case "fail-race":
       if (session.kind !== "racing" || !sameRace(session, action.outcome.seed)) {
@@ -133,15 +130,6 @@ export function reduceSession(session: AppSession, action: AppAction): AppSessio
         snapshot: action.snapshot,
         outcome: action.outcome,
       });
-    case "show-result":
-      if (
-        session.kind !== "result" ||
-        session.request.seed !== action.seed ||
-        session.revealVisible
-      ) {
-        return session;
-      }
-      return Object.freeze({ ...session, revealVisible: true });
     case "retry-race":
       return session.kind === "failed" && canRetry(session, action.request)
         ? racingSession(action.request, action.course)

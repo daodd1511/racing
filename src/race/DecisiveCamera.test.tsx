@@ -4,6 +4,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 
+import { assembleCourse } from "../course/assembleCourse";
 import type { BoardSpec, Course } from "../course/types";
 import type { RaceFrameRef, RaceSnapshot } from "./liveTypes";
 import type { Vector3 } from "./types";
@@ -200,19 +201,24 @@ describe("DecisiveCamera", () => {
     expect(camera.position.x).toBeGreaterThan(-0.65);
   });
 
-  it("does not accelerate abruptly after a decisive-marble handoff", () => {
+  it.each(["broadcast", "close-up"] as const)("eases through a distant %s handoff", (mode) => {
     const camera = new THREE.PerspectiveCamera();
     cameraRuntime.camera = camera;
     const view = render(
-      <DecisiveCamera course={EASTBOUND_COURSE} snapshot={handoffSnapshot(1, 0)} />,
+      <DecisiveCamera course={EASTBOUND_COURSE} mode={mode} snapshot={handoffSnapshot(1, 0)} />,
     );
     settleCamera();
 
+    const startX = camera.position.x;
     const frameDisplacements: number[] = [];
     let previousX = camera.position.x;
     for (let frame = 1; frame <= 100; frame += 1) {
       view.rerender(
-        <DecisiveCamera course={EASTBOUND_COURSE} snapshot={handoffSnapshot(1 + frame / 60, 1)} />,
+        <DecisiveCamera
+          course={EASTBOUND_COURSE}
+          mode={mode}
+          snapshot={handoffSnapshot(1 + frame / 60, 1)}
+        />,
       );
       advanceCamera(1 / 60);
       frameDisplacements.push(camera.position.x - previousX);
@@ -223,6 +229,7 @@ describe("DecisiveCamera", () => {
       .slice(1)
       .map((displacement, index) => Math.abs(displacement - frameDisplacements[index]));
     expect(Math.max(...displacementChanges)).toBeLessThan(0.01);
+    expect(camera.position.x - startX).toBeGreaterThan(1.4);
   });
 });
 
@@ -241,3 +248,51 @@ it("follows a frame ref in Close up without rerendering and resets on null", () 
   advanceCamera(1 / 60);
   expect(camera.position.x).toBeLessThan(-2);
 });
+
+it.each(["close-up", "broadcast"] as const)(
+  "keeps the %s view stable through a Spillway orbit and handoff",
+  (mode) => {
+    const course = assembleCourse(133327318);
+    const bowl = course.modules.find(({ moduleId }) => moduleId === "spillway-bowl")!;
+    const checkpoint =
+      course.checkpoints.findIndex(({ slotIndex }) => slotIndex === bowl.slotIndex) - 1;
+    const { bounds } = bowl.spec.footprint;
+    const center = new THREE.Vector3(...bounds.min).lerp(new THREE.Vector3(...bounds.max), 0.5);
+    const camera = new THREE.PerspectiveCamera(45, 16 / 9);
+    cameraRuntime.camera = camera;
+    const frameRef: RaceFrameRef = { current: null };
+    render(<DecisiveCamera course={course} mode={mode} frameRef={frameRef} />);
+    const start = new THREE.Vector3();
+    const rotation = new THREE.Quaternion();
+    for (let tick = 0; tick <= 120; tick++) {
+      const snapshot = handoffSnapshot(tick / 60, tick < 30 ? 0 : 1);
+      const angle = (tick * Math.PI) / 60;
+      const marbleTransforms = snapshot.marbleTransforms.map((marble) => {
+        const radius = marble.marbleIndex === 0 ? 0.34 : -0.34;
+        const position: Vector3 = [
+          center.x + radius * Math.cos(angle),
+          center.y,
+          center.z + radius * Math.sin(angle),
+        ];
+        return { ...marble, position };
+      });
+      frameRef.current = {
+        ...snapshot,
+        marbleTransforms,
+        passedCheckpoints: [checkpoint, checkpoint],
+      };
+      advanceCamera(1 / 60);
+      if (tick === 0) {
+        start.copy(camera.position);
+        rotation.copy(camera.quaternion);
+      }
+      expect(camera.position.distanceTo(start)).toBeLessThan(0.001);
+      expect(camera.quaternion.angleTo(rotation)).toBeLessThan(0.001);
+      camera.updateMatrixWorld();
+      for (const marble of marbleTransforms) {
+        const point = new THREE.Vector3(...marble.position).project(camera);
+        expect(Math.max(Math.abs(point.x), Math.abs(point.y))).toBeLessThan(1);
+      }
+    }
+  },
+);

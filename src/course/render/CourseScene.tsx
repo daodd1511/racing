@@ -11,7 +11,7 @@ import { StaticSpecVisuals } from "../../modules/render/StaticSpecVisuals";
 import { stepCourse } from "../stepCourse";
 import { createMarbleStyles, type MarbleStyle } from "../../render/marbleStyles";
 import { marbleStripeTexture } from "../../render/marbleSkin";
-import { sampleMarble } from "../../race/interpolation";
+import { PRESENTATION_PRIORITY, sampleMarble } from "../../race/interpolation";
 import { SCALE } from "../../race/scale";
 import type { MarbleTransform, RaceFrameRef, RaceSnapshot } from "../../race/liveTypes";
 import { Festival } from "./Festival";
@@ -108,7 +108,7 @@ function Marble({
       mesh.quaternion.set(...rotation).normalize();
     }
     labelRef.current?.position.copy(mesh.position);
-  });
+  }, PRESENTATION_PRIORITY);
 
   return (
     <>

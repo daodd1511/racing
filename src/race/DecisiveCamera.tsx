@@ -7,7 +7,7 @@ import type { RaceFrameRef, RaceSnapshot } from "./liveTypes";
 import { START_GRID_CAPACITY } from "../course/startFinish";
 import type { CameraMode } from "./types";
 import { decisiveMarbleTarget, marbleCameraTarget } from "./cameraTarget";
-import { sampleMarble } from "./interpolation";
+import { PRESENTATION_PRIORITY, sampleMarble } from "./interpolation";
 import { startingGridCameraTarget } from "./startAssignment";
 
 const BROADCAST_FOV = 45;
@@ -43,6 +43,8 @@ const TARGET_HANDOFF_SECONDS = 0.6;
 const FORWARD_DAMPING = 8;
 const CAMERA_DAMPING = 10;
 const LOOK_AT_DAMPING = 10;
+const BOWL_HOLD_RADIUS = 0.55;
+const BOWL_BLEND_RADIUS = 1.65;
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const DEPTH_AXIS = new THREE.Vector3(0, 0, 1);
 /** Above this the view is close enough to vertical that a world-up camera
@@ -101,6 +103,23 @@ function framingForMode(mode: CameraMode, followingRace: boolean): ChaseFraming 
       };
 }
 
+function bowlViews(course: Course, mode: CameraMode) {
+  const close = mode === "close-up";
+  return course.modules
+    .filter(({ moduleId }) => moduleId === "spillway-bowl")
+    .map(({ spec }) => {
+      const { bounds, entry, exit } = spec.footprint;
+      const center = new THREE.Vector3(...bounds.min).lerp(new THREE.Vector3(...bounds.max), 0.5);
+      const heading = new THREE.Vector3(...exit.position).sub(new THREE.Vector3(...entry.position));
+      heading.y = 0;
+      heading.normalize();
+      const position = center.clone().addScaledVector(heading, close ? -0.65 : -1.2);
+      position.y += close ? 0.92 : 1.05;
+      if (!close) position.z += course.board.cellPitch * BROADCAST_OUTWARD_CELLS;
+      return { center, heading, position, focus: center.clone().addScaledVector(heading, 0.04) };
+    });
+}
+
 function frameDamping(rate: number, deltaSeconds: number): number {
   return 1 - Math.exp(-rate * deltaSeconds);
 }
@@ -128,6 +147,7 @@ export function DecisiveCamera({
         ),
     [course],
   );
+  const bowls = useMemo(() => bowlViews(course, mode), [course, mode]);
   const startingTarget = startingGridCameraTarget(course, startingGridSize);
   const targetRef = useRef(new THREE.Vector3(...startingTarget.position));
   const desiredTargetRef = useRef(new THREE.Vector3(...startingTarget.position));
@@ -154,7 +174,8 @@ export function DecisiveCamera({
   const startingGridSizeRef = useRef(startingGridSize);
   const initializedRef = useRef(false);
 
-  useFrame((_, deltaSeconds) => {
+  useFrame((_, frameSeconds) => {
+    const deltaSeconds = Math.min(frameSeconds, 0.05);
     const snapshot = frameRef ? frameRef.current : staticSnapshot;
     if (!(camera instanceof THREE.PerspectiveCamera)) return;
     if (
@@ -228,14 +249,6 @@ export function DecisiveCamera({
           trackedMarbleIndexRef.current !== null &&
           trackedMarbleIndexRef.current !== marble.marbleIndex
         ) {
-          const distance = targetRef.current.distanceTo(
-            desiredPositionRef.current.set(...marble.position),
-          );
-          if (mode === "close-up" && distance > course.board.cellPitch * 10) {
-            targetRef.current.set(...marble.position);
-            forwardRef.current.set(...marble.forward).normalize();
-            initializedRef.current = false;
-          }
           targetSwitchSecondsRef.current = TARGET_SWITCH_SECONDS;
           pendingMarbleIndexRef.current = null;
           pendingMarbleSecondsRef.current = 0;
@@ -251,6 +264,8 @@ export function DecisiveCamera({
     const tracked = trackedMarbleIndexRef.current;
     const transform = tracked === null ? undefined : snapshot?.marbleTransforms[tracked];
     if (frameRef && transform) sampleMarble(frameRef, transform, desiredTargetRef.current);
+
+    if (!initializedRef.current) targetRef.current.copy(desiredTargetRef.current);
 
     const switchProgress = THREE.MathUtils.clamp(
       1 - targetSwitchSecondsRef.current / TARGET_SWITCH_SECONDS,
@@ -295,6 +310,33 @@ export function DecisiveCamera({
       .addScaledVector(forward, board.cellPitch * (framing.lookAheadCells - 6.5 * lift));
     const desiredLookAt = desiredLookAtRef.current;
 
+    // The nearest route segment changes during an orbit, even when the bowl stays in view.
+    if (followingRef.current) {
+      for (const bowl of bowls) {
+        const offset = viewDirectionRef.current.subVectors(targetRef.current, bowl.center);
+        let distance = offset.length();
+        if (distance >= BOWL_BLEND_RADIUS) continue;
+        // Hold the bowl through a pending handoff if the previous target exits first.
+        if (frameRef && snapshot && offset.dot(bowl.heading) > 0) {
+          const decisive = snapshot.marbleTransforms[snapshot.decisiveMarbleIndex];
+          if (decisive) {
+            sampleMarble(frameRef, decisive, offset);
+            const release = THREE.MathUtils.smootherstep(distance, 1.1, BOWL_BLEND_RADIUS);
+            distance = THREE.MathUtils.lerp(
+              Math.min(distance, bowl.center.distanceTo(offset)),
+              distance,
+              release,
+            );
+          }
+        }
+        const weight =
+          1 - THREE.MathUtils.smootherstep(distance, BOWL_HOLD_RADIUS, BOWL_BLEND_RADIUS);
+        desiredPosition.lerp(bowl.position, weight);
+        desiredLookAt.lerp(bowl.focus, weight);
+        break;
+      }
+    }
+
     if (!initializedRef.current) {
       camera.position.copy(desiredPosition);
       lookAtRef.current.copy(desiredLookAt);
@@ -323,7 +365,7 @@ export function DecisiveCamera({
       camera.up.copy(WORLD_UP);
     }
     camera.lookAt(lookAtRef.current);
-  });
+  }, PRESENTATION_PRIORITY);
 
   return null;
 }

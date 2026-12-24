@@ -1,6 +1,9 @@
 import { MathUtils, Quaternion, type Vector3 } from "three";
 import type { MarbleTransform, RaceFrameRef } from "./liveTypes";
 
+// Physics runs at -2. Drei projects the name labels at priority 0.
+export const PRESENTATION_PRIORITY = -1;
+
 const rotationScratch = new Quaternion();
 
 export function sampleMarble(

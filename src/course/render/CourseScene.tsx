@@ -1,11 +1,12 @@
 import { useFrame } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
+import { MarbleLabels } from "./MarbleLabels";
+import { BowlRim } from "./BowlRim";
 import { memo, useMemo, useRef } from "react";
 import * as THREE from "three";
 
 import { AuthoredMarbleGeometry } from "../../assets/render/AuthoredVisuals";
 import type { Course } from "../types";
-import type { Spec } from "../../modules/types";
+import type { Spec, VisualSpec } from "../../modules/types";
 import { SpecVisuals } from "../../modules/render/ModuleColliders";
 import { StaticSpecVisuals } from "../../modules/render/StaticSpecVisuals";
 import { stepCourse } from "../stepCourse";
@@ -33,6 +34,10 @@ export interface CourseSceneProps {
   readonly stagedMarbleTransforms?: readonly MarbleTransform[];
 }
 
+function isBowlRim(visual: VisualSpec) {
+  return visual.id.endsWith(":rim-rail");
+}
+
 function splitVisuals(course: Course) {
   const specs = [
     course.start,
@@ -46,11 +51,16 @@ function splitVisuals(course: Course) {
     colliders,
     visuals: specs.flatMap((spec) => spec.visuals.filter((v) => ids.has(v.id))),
   };
+  const rims = specs.flatMap((spec) =>
+    spec.visuals
+      .filter(isBowlRim)
+      .map((visual) => ({ visual, exit: spec.footprint.exit.position })),
+  );
   const fixed = specs.map((spec) => ({
     ...spec,
-    visuals: spec.visuals.filter((v) => !ids.has(v.id)),
+    visuals: spec.visuals.filter((v) => !ids.has(v.id) && !isBowlRim(v)),
   }));
-  return { fixed, moving };
+  return { fixed, moving, rims };
 }
 
 const StaticCourse = memo(function StaticCourse({
@@ -77,7 +87,6 @@ function presentationTime(frame: RaceFrameRef) {
 
 function Marble({
   style,
-  name,
   position,
   rotation,
   marbleIndex,
@@ -88,12 +97,10 @@ function Marble({
   readonly marbleIndex: number;
   readonly frameRef?: RaceFrameRef;
   readonly style: MarbleStyle;
-  readonly name?: string;
   readonly position: readonly [number, number, number];
   readonly rotation: readonly [number, number, number, number];
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
-  const labelRef = useRef<THREE.Group>(null);
   const initialPositionRef = useRef(position);
   const initialRotationRef = useRef(rotation);
 
@@ -107,43 +114,27 @@ function Marble({
       mesh.position.set(...position);
       mesh.quaternion.set(...rotation).normalize();
     }
-    labelRef.current?.position.copy(mesh.position);
   }, PRESENTATION_PRIORITY);
 
   return (
-    <>
-      <mesh
-        ref={meshRef}
-        castShadow
-        position={initialPositionRef.current}
-        quaternion={initialRotationRef.current}
-      >
-        {authored ? (
-          <AuthoredMarbleGeometry />
-        ) : (
-          <sphereGeometry args={[SCALE.marbleRadius, 20, 14]} />
-        )}
-        <meshStandardMaterial
-          color="#ffffff"
-          map={marbleStripeTexture(style)}
-          metalness={0.2}
-          roughness={0.22}
-        />
-      </mesh>
-      {name === undefined ? null : (
-        <group ref={labelRef} position={initialPositionRef.current}>
-          <Html aria-hidden="true" center pointerEvents="none" zIndexRange={[1, 0]}>
-            <span className="marble-name-label">
-              <span
-                className="marble-name-label__swatch"
-                style={{ backgroundColor: style.color }}
-              />
-              <span className="marble-name-label__text">{name}</span>
-            </span>
-          </Html>
-        </group>
+    <mesh
+      ref={meshRef}
+      castShadow
+      position={initialPositionRef.current}
+      quaternion={initialRotationRef.current}
+    >
+      {authored ? (
+        <AuthoredMarbleGeometry />
+      ) : (
+        <sphereGeometry args={[SCALE.marbleRadius, 20, 14]} />
       )}
-    </>
+      <meshStandardMaterial
+        color="#ffffff"
+        map={marbleStripeTexture(style)}
+        metalness={0.2}
+        roughness={0.22}
+      />
+    </mesh>
   );
 }
 
@@ -166,11 +157,23 @@ export function CourseScene({
   const readTransforms = frameRef
     ? () => stepCourse(course, presentationTime(frameRef))
     : undefined;
-  const { fixed, moving } = useMemo(() => splitVisuals(course), [course]);
+  const { fixed, moving, rims } = useMemo(() => splitVisuals(course), [course]);
 
   return (
     <group name="course-scene">
       <StaticCourse course={course} specs={fixed} />
+      {rims.map(({ visual, exit }) => (
+        <BowlRim key={visual.id} visual={visual} exit={exit} frameRef={frameRef} />
+      ))}
+      {marbleNames && (
+        <MarbleLabels
+          names={marbleNames}
+          styles={styles}
+          transforms={marbleTransforms}
+          frameRef={frameRef}
+          snapshot={snapshot}
+        />
+      )}
       <SpecVisuals spec={moving} transforms={transforms} readTransforms={readTransforms} />
       {marbleTransforms.map(({ marbleIndex, position, rotation }) => (
         <Marble
@@ -178,7 +181,6 @@ export function CourseScene({
           authored={course.start.visuals.some((visual) => visual.authored !== undefined)}
           marbleIndex={marbleIndex}
           frameRef={frameRef}
-          name={marbleNames?.[marbleIndex]}
           style={styles[marbleIndex] ?? FALLBACK_MARBLE_STYLE}
           position={position}
           rotation={rotation}

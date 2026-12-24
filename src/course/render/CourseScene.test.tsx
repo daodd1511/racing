@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RaceSnapshot } from "../../race/liveTypes";
 import { assembleCourse } from "../assembleCourse";
+import { layoutLabels } from "./MarbleLabels";
+import { rimOpacity } from "./BowlRim";
 import { CourseScene } from "./CourseScene";
 
 const renderCounts = vi.hoisted(() => ({
@@ -112,4 +114,52 @@ it("reads gate motion from the current frame without another scene render", () =
   frameRef.current = snapshot(3);
   expect(renderCounts.readTransforms!()).not.toEqual(initial);
   expect(renderCounts.movingSpecs).toBe(count);
+});
+
+describe("marble labels", () => {
+  function label(index: number, x: number, y = 80) {
+    return { index, x, y, width: 80, height: 24, marbleY: y + 46, visible: false };
+  }
+
+  it("reserves space for the decisive name during a crowded handoff", () => {
+    const labels = Array.from({ length: 15 }, (_, i) => label(i, 100 + i));
+    layoutLabels(labels, 6);
+    expect(labels.filter((item) => item.visible).map((item) => item.index)).toEqual([6]);
+    layoutLabels(labels, 12);
+    expect(labels.filter((item) => item.visible).map((item) => item.index)).toEqual([12]);
+  });
+
+  it("keeps a long name clear until the pack separates", () => {
+    const first = label(0, 100);
+    const other = { ...label(1, 200), width: 140 };
+    const labels = [first, other];
+    layoutLabels(labels, 0);
+    expect(other.visible).toBe(false);
+    other.x = 220;
+    layoutLabels(labels, 0);
+    expect(other.visible).toBe(false);
+    other.x = 230;
+    layoutLabels(labels, 0);
+    expect(other.visible).toBe(true);
+    other.x = 220;
+    layoutLabels(labels, 0);
+    expect(other.visible).toBe(true);
+  });
+
+  it("keeps another name off the tracked marble", () => {
+    const first = label(0, 100);
+    const other = label(1, 100, first.marbleY);
+    layoutLabels([other, first], 0);
+    expect(first.visible).toBe(true);
+    expect(other.visible).toBe(false);
+  });
+});
+
+it("clears the rim for the exiting marble and keeps it clear until the camera passes", () => {
+  expect(rimOpacity(2.1, 0.9)).toBe(1);
+  expect(rimOpacity(2.1, 0.56)).toBeCloseTo(0.5);
+  expect(rimOpacity(2.1, 0.2)).toBe(0);
+  expect(rimOpacity(0.7, 1.2)).toBe(0);
+  expect(rimOpacity(1.725, 2)).toBeCloseTo(0.5);
+  expect(rimOpacity(2, 3)).toBe(1);
 });

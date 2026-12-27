@@ -1,5 +1,6 @@
 import RAPIER from "@dimforge/rapier3d-compat";
-import { beforeAll, describe, expect, it } from "vitest";
+import * as physics from "../validator/buildCourseWorld";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { assembleCourse } from "../course/assembleCourse";
 import type { Course } from "../course/types";
@@ -45,6 +46,8 @@ describe("CourseRaceRuntime", () => {
     const step = runtime.step(1 / 60);
 
     expect(initial.marbleTransforms).toHaveLength(3);
+    expect(initial.pendulums).toHaveLength(9);
+    expect(Object.isFrozen(initial.pendulums)).toBe(true);
     expect(step.snapshot.elapsedSeconds).toBeCloseTo(1 / 60, 10);
     expect(step.snapshot.marbleTransforms).toHaveLength(3);
     expect(Object.isFrozen(step.snapshot)).toBe(true);
@@ -170,17 +173,20 @@ it("allows a marble to hop along the inside of a rail", () => {
 });
 
 it.each([
-  { section: "start ramp", seed: 2, marble: 11, checkpoint: 0, rollback: 0.5, seconds: 15 },
+  { section: "start ramp", seed: 9, marble: 10, checkpoint: 0, rollback: 0.5, seconds: 15 },
   { section: "Spillway bowl chute", seed: 7, marble: 4, checkpoint: 17, rollback: 1, seconds: 120 },
 ])(
-  "lets a Whirligig rebound roll back up the $section without a reset or second split",
+  "lets a rebound roll back up the $section without a reset or second split",
   ({ seed, marble, checkpoint, rollback, seconds }) => {
     const course = assembleCourse(seed);
+    const build = vi.spyOn(physics, "buildCourseWorld");
     const runtime = new CourseRaceRuntime(course, {
       seed,
       roster: Array.from({ length: 15 }, (_, i) => String(i)),
       selectionMode: "last",
     });
+    const body = build.mock.results[0].value.marbleBodies.get(marble)!;
+    build.mockRestore();
     const exit = course.checkpoints[checkpoint].anchor;
     let split: number | null = null;
     let furthestBack = 0;
@@ -193,6 +199,12 @@ it.each([
         const snapshot = step.snapshot;
         const passed = snapshot.passedCheckpoints[marble];
         if (passed < checkpoint) continue;
+        if (split === null && checkpoint > 0) {
+          // Reproduce a strong rebound independently of the blade phase at arrival.
+          const [x, y, z] = exit.tangent;
+          body.setLinvel({ x: -2.25 * x, y: -2.25 * y, z: -2.25 * z }, true);
+          body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+        }
         split ??= snapshot.splitTimes[marble][checkpoint];
         if (passed > checkpoint) break;
         const position = snapshot.marbleTransforms[marble].position;

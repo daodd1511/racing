@@ -1,3 +1,5 @@
+import { Pendulum } from "../../modules/render/Pendulum";
+import { cradleFrames } from "../../modules/raceObstacles";
 import { useFrame } from "@react-three/fiber";
 import { MarbleLabels } from "./MarbleLabels";
 import { BowlRim } from "./BowlRim";
@@ -12,9 +14,10 @@ import { StaticSpecVisuals } from "../../modules/render/StaticSpecVisuals";
 import { stepCourse } from "../stepCourse";
 import { createMarbleStyles, type MarbleStyle } from "../../render/marbleStyles";
 import { marbleStripeTexture } from "../../render/marbleSkin";
-import { PRESENTATION_PRIORITY, sampleMarble } from "../../race/interpolation";
+import { PRESENTATION_PRIORITY, sampleMarble, sampleBody } from "../../race/interpolation";
 import { SCALE } from "../../race/scale";
 import type { MarbleTransform, RaceFrameRef, RaceSnapshot } from "../../race/liveTypes";
+import { RaceEffects } from "./RaceEffects";
 import { Festival } from "./Festival";
 import { Board } from "./Board";
 import { raceVisibleSpec } from "./raceVisuals";
@@ -30,6 +33,7 @@ export interface CourseSceneProps {
   readonly snapshot?: RaceSnapshot | null;
   readonly frameRef?: RaceFrameRef;
   readonly marbleStyles?: readonly MarbleStyle[];
+  readonly favorite?: number | null;
   readonly marbleNames?: readonly string[];
   readonly stagedMarbleTransforms?: readonly MarbleTransform[];
 }
@@ -85,14 +89,54 @@ function presentationTime(frame: RaceFrameRef) {
   return blend ? THREE.MathUtils.lerp(blend.previous.elapsedSeconds, time, blend.alpha) : time;
 }
 
+function Pendulums({ course, frameRef, snapshot }: CourseSceneProps) {
+  const groups = useRef<(THREE.Group | null)[]>([]);
+  const rest = useMemo(
+    () => cradleFrames(course.modules.map((m) => m.spec)).flatMap((frame) => frame.bobs),
+    [course],
+  );
+  useFrame(() => {
+    const blend = frameRef?.interpolation;
+    frameRef?.current?.pendulums?.forEach((pose, index) => {
+      const group = groups.current[index];
+      if (!group) return;
+      sampleBody(
+        pose,
+        blend?.previous.pendulums?.[index],
+        blend?.alpha ?? 1,
+        group.position,
+        group.quaternion,
+      );
+    });
+  }, PRESENTATION_PRIORITY);
+  return (
+    <>
+      {(snapshot?.pendulums ?? rest).map((pose, i) => (
+        <group
+          key={i}
+          position={pose.position}
+          quaternion={pose.rotation}
+          ref={(group) => {
+            groups.current[i] = group;
+          }}
+        >
+          <Pendulum index={i} />
+        </group>
+      ))}
+    </>
+  );
+}
+
 function Marble({
   style,
   position,
   rotation,
   marbleIndex,
   frameRef,
+  favorite,
   authored = false,
 }: {
+  readonly favorite: boolean;
   readonly authored?: boolean;
   readonly marbleIndex: number;
   readonly frameRef?: RaceFrameRef;
@@ -131,9 +175,15 @@ function Marble({
       <meshStandardMaterial
         color="#ffffff"
         map={marbleStripeTexture(style)}
-        metalness={0.2}
-        roughness={0.22}
+        metalness={style.pattern === "stripe" ? 0.2 : 0.06}
+        roughness={style.pattern === "stripe" ? 0.22 : 0.34}
       />
+      {favorite && (
+        <mesh>
+          <sphereGeometry args={[SCALE.marbleRadius * 1.32, 16, 12]} />
+          <meshBasicMaterial side={THREE.BackSide} color="#fffb9c" depthWrite={false} />
+        </mesh>
+      )}
     </mesh>
   );
 }
@@ -146,6 +196,7 @@ export function CourseScene({
   snapshot = null,
   frameRef,
   marbleStyles,
+  favorite,
   marbleNames,
   stagedMarbleTransforms = [],
 }: CourseSceneProps) {
@@ -154,19 +205,39 @@ export function CourseScene({
   const styles = marbleStyles ?? createMarbleStyles(marbleTransforms.length);
   const time = snapshot?.elapsedSeconds ?? 0;
   const transforms = useMemo(() => stepCourse(course, time), [course, time]);
-  const readTransforms = frameRef
-    ? () => stepCourse(course, presentationTime(frameRef))
-    : undefined;
+  const readTransforms = useMemo(() => {
+    if (!frameRef) return undefined;
+    let last = -1;
+    let current = transforms;
+    return () => {
+      const t = presentationTime(frameRef);
+      if (t !== last) {
+        current = stepCourse(course, t);
+        last = t;
+      }
+      return current;
+    };
+  }, [course, frameRef, transforms]);
   const { fixed, moving, rims } = useMemo(() => splitVisuals(course), [course]);
 
   return (
     <group name="course-scene">
       <StaticCourse course={course} specs={fixed} />
+      <RaceEffects
+        course={course}
+        frameRef={frameRef}
+        snapshot={snapshot}
+        styles={styles}
+        transforms={transforms}
+        readTransforms={readTransforms}
+      />
+      <Pendulums course={course} frameRef={frameRef} snapshot={snapshot} />
       {rims.map(({ visual, exit }) => (
         <BowlRim key={visual.id} visual={visual} exit={exit} frameRef={frameRef} />
       ))}
       {marbleNames && (
         <MarbleLabels
+          favorite={favorite}
           names={marbleNames}
           styles={styles}
           transforms={marbleTransforms}
@@ -178,6 +249,7 @@ export function CourseScene({
       {marbleTransforms.map(({ marbleIndex, position, rotation }) => (
         <Marble
           key={marbleIndex}
+          favorite={favorite === marbleIndex}
           authored={course.start.visuals.some((visual) => visual.authored !== undefined)}
           marbleIndex={marbleIndex}
           frameRef={frameRef}

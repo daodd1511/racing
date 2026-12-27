@@ -11,7 +11,7 @@ export const ASSET_MODULES: readonly RegisteredModule[] = ALL_MODULES.filter(
 );
 
 export const COURSE_MODULES: readonly RegisteredModule[] = [
-  ...ASSET_MODULES.filter(({ id }) => id !== "pin-field" && id !== "staircase"),
+  ...ASSET_MODULES.filter(({ id }) => id !== "pin-field" && id !== "staircase" && id !== "whoops"),
   ...movingModules,
 ];
 

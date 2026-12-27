@@ -1,3 +1,4 @@
+import { roadmap } from "./roadmap";
 import type { Spec } from "../modules/types";
 import {
   LENGTH,
@@ -21,6 +22,7 @@ function track() {
   const { part, visuals, colliders, step } = deck;
   part(box(0.54, 0.045, LENGTH), "#91b4c4", [0, -0.0225, 0.9]);
   part(box(0.58, 0.042, LENGTH + 0.025), ink, [0, -0.063, 0.9], turn(), undefined, false);
+  part(box(0.54, 0.067, 0.018), ink, [0, 0.025, 0.009]);
   for (const side of [-1, 1]) {
     part(box(0.018, 0.067, LENGTH), ink, [side * 0.279, 0.025, 0.9]);
     for (let i = 0; i < 24; i++)
@@ -67,6 +69,14 @@ function track() {
 }
 
 export const prototypes = [
+  ...roadmap.map(({ assemble, ...info }) => ({
+    ...info,
+    build() {
+      const deck = track();
+      assemble(deck);
+      return deck.finish();
+    },
+  })),
   {
     name: "Whirligig",
     title: "Catch the tailwind",

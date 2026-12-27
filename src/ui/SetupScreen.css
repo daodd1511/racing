@@ -1,0 +1,108 @@
+.setup-screen__form:has(.setup-screen__course) {
+  gap: 0.8rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.setup-screen__form .setup-screen__validation:empty {
+  display: none;
+}
+
+.setup-screen__course {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.row-choice,
+.theme-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  cursor: pointer;
+}
+
+.row-choice label span,
+.setup-screen__course select {
+  min-height: 2.8rem;
+  padding: 0.5rem 0.75rem;
+  border: var(--edge-thin) solid var(--ink-800);
+  border-radius: var(--radius-sm);
+  background: var(--sand);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  font: inherit;
+}
+
+.row-choice label {
+  position: relative;
+  flex: 1;
+}
+
+.row-choice label span {
+  display: grid;
+  place-items: center;
+  padding-inline: 0;
+}
+
+.row-choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.row-choice input:checked + span {
+  background: var(--yellow);
+  font-weight: 700;
+}
+
+.row-choice input:hover + span {
+  border-color: var(--blue);
+}
+
+.row-choice input:focus-visible + span {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  .row-choice input:checked + span {
+    outline: 3px solid Highlight;
+  }
+}
+
+.theme-choice select {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink-800);
+}
+
+@media (max-width: 619px) {
+  .setup-screen__course {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 620px) {
+  .setup-screen__form .setup-screen__settings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .setup-screen__course {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .setup-screen__settings .setup-screen__mode-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .setup-screen__settings .setup-screen__mode-copy {
+    padding-block: 0.75rem;
+  }
+}

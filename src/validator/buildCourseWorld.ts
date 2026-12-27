@@ -1,3 +1,4 @@
+import { buildCradles } from "./cradles";
 import RAPIER from "@dimforge/rapier3d-compat";
 import {
   Matrix4 as ThreeMatrix4,
@@ -22,6 +23,7 @@ const MATERIAL = Object.freeze({
   friction: SCALE.defaultFriction,
 });
 export const COURSE_SOLVER_SUBSTEPS = 1;
+const MARBLE_DENSITY = 2.4;
 const COURSE_SOLVER_ITERATIONS = 8;
 
 function tuple(vector: ThreeVector3): Vector3 {
@@ -93,6 +95,7 @@ export interface BuiltCourseWorld {
   readonly world: RAPIER.World;
   readonly eventQueue: RAPIER.EventQueue;
   readonly kinematicBodies: ReadonlyMap<string, RAPIER.RigidBody>;
+  readonly bobs: readonly RAPIER.RigidBody[];
   readonly marbleBodies: ReadonlyMap<number, RAPIER.RigidBody>;
   readonly marbleIndicesByColliderHandle: ReadonlyMap<number, number>;
   readonly colliderIdsByHandle: ReadonlyMap<number, string>;
@@ -112,7 +115,8 @@ export function buildCourseWorld(
   ) {
     throw new Error("Course world requires ordered unique marble assignments");
   }
-  const built = buildWorld(courseSpecs(course));
+  const specs = courseSpecs(course);
+  const built = buildWorld(specs);
   built.world.timestep = 1 / 60 / COURSE_SOLVER_SUBSTEPS;
   built.world.integrationParameters.numSolverIterations = COURSE_SOLVER_ITERATIONS;
   built.world.integrationParameters.maxCcdSubsteps = 6;
@@ -145,7 +149,7 @@ export function buildCourseWorld(
       RAPIER.ColliderDesc.ball(SCALE.marbleRadius)
         .setRestitution(SCALE.defaultRestitution)
         .setFriction(SCALE.defaultFriction)
-        .setDensity(2.4)
+        .setDensity(MARBLE_DENSITY)
         .setActiveEvents(
           RAPIER.ActiveEvents.COLLISION_EVENTS |
             (collectContactEvents ? RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS : 0),
@@ -162,6 +166,7 @@ export function buildCourseWorld(
     world: built.world,
     eventQueue: new RAPIER.EventQueue(true),
     kinematicBodies: built.kinematicBodies,
+    bobs: buildCradles(built.world, specs, MARBLE_DENSITY),
     marbleBodies,
     marbleIndicesByColliderHandle,
     colliderIdsByHandle,

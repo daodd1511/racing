@@ -1,3 +1,4 @@
+import { DEFAULT_ROWS, ROW_COUNTS, type RowCount } from "../race/config";
 import type { Role } from "../modules/types";
 import { createSeededRandom, deriveRaceSeed } from "../race/random";
 import { COURSE_MODULES, courseModulesByRole } from "./courseModules";
@@ -7,13 +8,19 @@ import type { ArcSlot } from "./types";
  * field, so a row never has fewer than the row above it. Three is the most a row
  * can hold without placing two side by side or one directly before Finish. */
 export const BOWLS_PER_ROW: readonly number[] = Object.freeze([1, 2, 2]);
-export const COURSE_ROWS = BOWLS_PER_ROW.length;
+export const COURSE_ROWS = DEFAULT_ROWS;
 export const COURSE_COLUMNS = 8;
 const BOWL_ID = "spillway-bowl";
-const MOVING = ["whirligig", "wrecking-bells", "undertow"];
+
 export const COURSE_OBSTACLES: readonly string[] = Object.freeze([
-  ...MOVING,
-  "whoops",
+  "whirligig",
+  "wrecking-bells",
+  "undertow",
+  "gambit",
+  "newton",
+  "whirlpool",
+  "final-crossing",
+  "chute",
   "switchback-fork",
   BOWL_ID,
 ]);
@@ -26,34 +33,48 @@ function shuffle<T>(items: T[], random: () => number): T[] {
   return items;
 }
 
-function randomizedRow(row: number, previous: string | undefined, random: () => number): string[] {
+function randomizedRow(row: number, rows: RowCount, random: () => number): string[] {
   if (row === 0) {
     const [early, late] = shuffle(["wrecking-bells", "undertow"], random);
-    return ["whirligig", "whoops", early, "switchback-fork", BOWL_ID, late, "switchback-fork"];
+    return ["whirligig", "gambit", early, "switchback-fork", BOWL_ID, late, "chute"];
   }
-  const last = row === COURSE_ROWS - 1;
-  const moving = shuffle(
-    MOVING.filter((id) => !last || id !== "wrecking-bells"),
-    random,
-  );
-  const breaks = [...Array<string>(BOWLS_PER_ROW[row]).fill(BOWL_ID), "switchback-fork"];
-  if (!last) breaks.push("whoops");
-  do shuffle(breaks, random);
-  while (breaks[0] === previous);
-  if (last)
-    return [breaks[0], moving[0], breaks[1], moving[1], breaks[2], "wrecking-bells", "whoops"];
-  return [breaks[0], moving[0], breaks[1], moving[1], breaks[2], moving[2], breaks[3]];
+  if (row < rows - 1 && row === 2) {
+    const [early, late] = shuffle(["whirligig", "undertow"], random);
+    return ["gambit", BOWL_ID, early, "switchback-fork", late, BOWL_ID, "chute"];
+  }
+  if (row < rows - 1 && row === 3) {
+    const [early, late] = shuffle(["newton", "wrecking-bells"], random);
+    return ["whirlpool", early, BOWL_ID, "switchback-fork", late, BOWL_ID, "undertow"];
+  }
+  if (row < rows - 1) {
+    const [early, late] = shuffle(["wrecking-bells", "undertow"], random);
+    return [BOWL_ID, "newton", early, "switchback-fork", "whirlpool", BOWL_ID, late];
+  }
+  const [early, late] = shuffle(["whirligig", "undertow"], random);
+  const breaks = shuffle([BOWL_ID, BOWL_ID, "switchback-fork"], random);
+  return [breaks[0], early, breaks[1], late, breaks[2], "wrecking-bells", "final-crossing"];
 }
 
-export function randomizedArc(seed: number): readonly ArcSlot[] {
+export function randomizedArc(seed: number, rows: RowCount = DEFAULT_ROWS): readonly ArcSlot[] {
   const random = createSeededRandom(deriveRaceSeed(seed, "course-obstacles"));
   const slots: ArcSlot[] = [];
-  let previous: string | undefined;
-  for (let row = 0; row < COURSE_ROWS; row++) {
-    const obstacles = randomizedRow(row, previous, random);
-    previous = obstacles.at(-1);
+
+  if (!ROW_COUNTS.includes(rows)) throw new RangeError("Course requires 1–5 rows");
+  for (let row = 0; row < rows; row++) {
+    const obstacles =
+      rows === 1
+        ? [
+            "whirligig",
+            "gambit",
+            random() < 0.5 ? "newton" : "undertow",
+            BOWL_ID,
+            "wrecking-bells",
+            "final-crossing",
+          ]
+        : randomizedRow(row, rows, random);
+
     if (row === 0) obstacles.unshift("start");
-    if (row === COURSE_ROWS - 1) obstacles.push("finish");
+    if (row === rows - 1) obstacles.push("finish");
     const direction = row % 2 === 0 ? "right" : "left";
     obstacles.forEach((id, offset) => {
       const column = direction === "right" ? offset : obstacles.length - 1 - offset;

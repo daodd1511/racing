@@ -78,6 +78,8 @@ export interface KinematicRotationMotion {
 }
 
 export interface ColliderSpec {
+  /** A beam that supports three freely swinging Newton pendulums. */
+  readonly cradle?: boolean;
   /** Stable within one Spec; `KinematicTransform.id` targets this to move a
    * specific collider without touching the rest. */
   readonly id: string;

@@ -25,14 +25,17 @@ describe("ARC", () => {
         const ids = modules.filter((slot) => slot.row === row).map((slot) => slot.fixedModuleId);
         const count = (id: string) => ids.filter((candidate) => candidate === id).length;
         expect(ids).toHaveLength(7);
-        expect(count("whoops")).toBe(1);
+        expect(count("whoops")).toBe(0);
         expect(count("staircase")).toBe(0);
         expect(count("pin-field")).toBe(0);
-        for (const id of ["whirligig", "undertow", "wrecking-bells"]) expect(count(id)).toBe(1);
-        if (row === 0) expect(ids[0]).toBe("whirligig");
-        if (row === COURSE_ROWS - 1) expect(ids.slice(-2)).toEqual(["wrecking-bells", "whoops"]);
+        expect(count("whirligig")).toBe(row === 1 ? 0 : 1);
+        for (const id of ["undertow", "wrecking-bells"]) expect(count(id)).toBe(1);
+        if (row === 0) expect(ids.slice(0, 2)).toEqual(["whirligig", "gambit"]);
+        if (row === 1) expect(ids).toEqual(expect.arrayContaining(["whirlpool", "newton"]));
+        if (row === COURSE_ROWS - 1)
+          expect(ids.slice(-2)).toEqual(["wrecking-bells", "final-crossing"]);
         expect(count("spillway-bowl")).toBe(BOWLS_PER_ROW[row]);
-        expect(count("switchback-fork")).toBe(3 - BOWLS_PER_ROW[row]);
+        expect(count("switchback-fork")).toBe(1);
         expect(slots.every((slot) => slot.direction === (row % 2 === 0 ? "right" : "left"))).toBe(
           true,
         );
@@ -57,12 +60,12 @@ it("never places the Spillway bowl directly before Finish", () => {
 });
 
 describe("Role selections", () => {
-  it("enumerates the active Module combinations without accelerator Slots", () => {
+  it("enumerates the active Module combinations with a single acceleration section", () => {
     const selections = enumerateRoleSelections();
-    expect(selections).toHaveLength(4);
-    expect(new Set(selections.map((selection) => JSON.stringify(selection))).size).toBe(4);
+    expect(selections).toHaveLength(20);
+    expect(new Set(selections.map((selection) => JSON.stringify(selection))).size).toBe(20);
 
-    expect(ARC.some((slot) => slot.kind === "module" && slot.role === "accel")).toBe(false);
+    expect(ARC.filter((slot) => slot.kind === "module" && slot.role === "accel")).toHaveLength(1);
   });
 
   it("is deterministic and isolated from Start-substream draws", () => {

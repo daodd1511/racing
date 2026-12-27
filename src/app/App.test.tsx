@@ -199,7 +199,7 @@ describe("App", () => {
 
     await user.click(screen.getByRole("button", { name: "Release the marbles" }));
 
-    expect(createCourse).toHaveBeenCalledWith(93);
+    expect(createCourse).toHaveBeenCalledWith(93, { rows: 3 });
     expect(screen.getByText("Race seed 93")).toBeTruthy();
   });
 
@@ -292,6 +292,7 @@ describe("App", () => {
       />,
     );
 
+    await user.click(screen.getByRole("radio", { name: "5" }));
     await user.click(screen.getByRole("button", { name: "Release the marbles" }));
     await user.click(screen.getByRole("button", { name: "Emit race snapshot" }));
     await user.click(screen.getByRole("button", { name: "Emit watchdog" }));
@@ -300,7 +301,7 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: "Race needs attention" })).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Retry race" }));
-    expect(createCourse).toHaveBeenLastCalledWith(94);
+    expect(createCourse).toHaveBeenLastCalledWith(94, { rows: 5 });
     expect(screen.getByText("Race seed 94")).toBeTruthy();
   });
 

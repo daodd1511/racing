@@ -1,3 +1,4 @@
+import { buildCradles } from "../validator/cradles";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { buildWorld } from "../validator/buildWorld";
 import { applyStep } from "../validator/applyStep";
@@ -30,10 +31,12 @@ export function createTrial(prototype: Prototype) {
     );
     return body;
   });
+  const bobs = buildCradles(world, [prototype.spec], 1);
   let tick = 0;
   const order: number[] = [];
   return {
     world,
+    bobs,
     marbles,
     order,
     advance() {

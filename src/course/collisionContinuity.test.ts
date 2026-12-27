@@ -187,3 +187,50 @@ describe("Course collision continuity", () => {
     expect(maximum!.yVelocity, JSON.stringify(maximum, null, 2)).toBeLessThan(0.08);
   }, 30_000);
 });
+
+it("keeps fast Whirlpool entries below the rails across blade phases", () => {
+  const course = assembleCourse(133327318);
+  const { entry, exit } = course.modules.find((m) => m.moduleId === "whirlpool")!.spec.footprint;
+  const start = new ThreeVector3(...entry.position);
+  const up = new ThreeVector3(...entry.up);
+  const tangent = new ThreeVector3(...entry.tangent);
+  const side = up.clone().cross(tangent);
+  const length = new ThreeVector3(...exit.position).distanceTo(start);
+  const built = buildCourseWorld(course, assignStartPositions(133327318, 1));
+  const body = built.marbleBodies.get(0)!;
+  try {
+    for (const phase of [35.5167, 35.6, 35.7, 35.8, 35.9, 36, 36.1]) {
+      const atStart = stepCourse(course, phase);
+      for (const pose of atStart) {
+        const part = built.kinematicBodies.get(pose.id)!;
+        if (pose.position) part.setTranslation(new ThreeVector3(...pose.position), true);
+        if (pose.rotation) {
+          const [x, y, z, w] = pose.rotation;
+          part.setRotation({ x, y, z, w }, true);
+        }
+      }
+      body.setTranslation(
+        start
+          .clone()
+          .addScaledVector(tangent, 0.115)
+          .addScaledVector(up, SCALE.marbleRadius + FLOOR_THICKNESS / 2)
+          .addScaledVector(side, -0.234),
+        true,
+      );
+      body.setLinvel(tangent.clone().multiplyScalar(2.36), true);
+      body.setAngvel(side.clone().multiplyScalar(2.36 / SCALE.marbleRadius), true);
+      let along = 0;
+      for (let tick = 1; tick <= 420 && along < length; tick++) {
+        applyStep(stepCourse(course, phase + tick / 60), built.kinematicBodies);
+        built.world.step(built.eventQueue);
+        const delta = new ThreeVector3().copy(body.translation()).sub(start);
+        along = delta.dot(tangent);
+        expect(delta.dot(up)).toBeLessThan(0.32);
+      }
+      expect(along).toBeGreaterThanOrEqual(length);
+    }
+  } finally {
+    built.eventQueue.free();
+    built.world.free();
+  }
+});

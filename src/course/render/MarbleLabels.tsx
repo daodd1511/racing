@@ -47,6 +47,7 @@ export function layoutLabels(labels: LabelBox[], priority: number) {
 }
 
 interface MarbleLabelsProps {
+  readonly favorite?: number | null;
   readonly names: readonly string[];
   readonly styles: readonly MarbleStyle[];
   readonly transforms: readonly MarbleTransform[];
@@ -54,7 +55,14 @@ interface MarbleLabelsProps {
   readonly snapshot: RaceSnapshot | null;
 }
 
-export function MarbleLabels({ names, styles, transforms, frameRef, snapshot }: MarbleLabelsProps) {
+export function MarbleLabels({
+  favorite,
+  names,
+  styles,
+  transforms,
+  frameRef,
+  snapshot,
+}: MarbleLabelsProps) {
   const elements = useRef<Array<HTMLSpanElement | null>>([]);
   const point = useRef(new Vector3());
   const boxes = useMemo(
@@ -78,7 +86,7 @@ export function MarbleLabels({ names, styles, transforms, frameRef, snapshot }: 
     for (const box of boxes) {
       const element = elements.current[box.index];
       const marble = (current?.marbleTransforms ?? transforms)[box.index];
-      if (!element || !marble) {
+      if (!element || !marble || (favorite != null && favorite !== box.index)) {
         box.visible = false;
         continue;
       }
@@ -99,7 +107,7 @@ export function MarbleLabels({ names, styles, transforms, frameRef, snapshot }: 
       box.x = MathUtils.clamp(box.x, box.width / 2 + 3, size.width - box.width / 2 - 3);
       candidates.push(box);
     }
-    layoutLabels(candidates, current?.decisiveMarbleIndex ?? -1);
+    layoutLabels(candidates, favorite ?? current?.decisiveMarbleIndex ?? -1);
     for (const box of boxes) {
       const element = elements.current[box.index];
       if (!element) continue;
@@ -120,6 +128,7 @@ export function MarbleLabels({ names, styles, transforms, frameRef, snapshot }: 
     >
       {names.map((name, index) => (
         <span
+          style={favorite === index ? { outline: "2px solid #fffb9c" } : undefined}
           className="marble-name-label"
           key={index}
           ref={(element) => {

@@ -45,7 +45,28 @@ describe("SetupScreen", () => {
       roster: ["Avery", "Avery", "Blake"],
       selectionMode: "last",
       cameraMode: "close-up",
+      rows: 3,
     });
+  });
+
+  it("starts with the chosen Course and theme without task or lab controls", async () => {
+    const user = userEvent.setup();
+    const { props } = renderSetup({ roster: ["Avery"], selectionMode: "last" });
+    expect(screen.queryByLabelText("Task (optional)")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByRole("radio", { name: "3", checked: true })).toBeTruthy();
+    await user.click(screen.getByRole("radio", { name: "5" }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Theme" }), "sky");
+    expect(screen.getByRole("radio", { name: "Last finisher", checked: true })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Release the marbles" }));
+    expect(props.onStart).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cameraMode: "close-up",
+        rows: 5,
+        theme: "sky",
+        selectionMode: "last",
+      }),
+    );
   });
 
   it("copies the normalized Roster through the supplied clipboard boundary", async () => {

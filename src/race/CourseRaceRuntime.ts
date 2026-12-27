@@ -141,6 +141,14 @@ function captureSnapshot(built: BuiltCourseWorld, progress: RaceProgressState): 
     const q = body.rotation();
     transforms.set([p.x, p.y, p.z, q.x, q.y, q.z, q.w], index * 7);
   }
+  const pendulums = built.bobs.map((body) => {
+    const p = body.translation();
+    const q = body.rotation();
+    return Object.freeze({
+      position: [p.x, p.y, p.z] as const,
+      rotation: [q.x, q.y, q.z, q.w] as const,
+    });
+  });
   let result: RaceSnapshot | undefined;
   return () => {
     if (result) return result;
@@ -160,7 +168,9 @@ function captureSnapshot(built: BuiltCourseWorld, progress: RaceProgressState): 
     result = Object.freeze({
       elapsedSeconds: progress.elapsedSeconds,
       marbleTransforms: Object.freeze(marbleTransforms),
+      pendulums: Object.freeze(pendulums),
       ranking: progress.ranking,
+      finishOrder: progress.finishOrder,
       decisiveMarbleIndex: progress.decisiveMarbleIndex,
       passedCheckpoints: progress.passedCheckpoints,
       splitTimes: progress.splitTimes,

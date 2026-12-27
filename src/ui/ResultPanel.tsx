@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { DEFAULT_RACE_CONFIG } from "../race/config";
 import type { RaceRequest, RaceSnapshot } from "../race/liveTypes";
 import {
@@ -8,7 +9,11 @@ import {
 import { Confetti, WinnerCrest } from "./WinnerCelebration";
 import { formatRaceTime } from "./Standings";
 
+import "./ResultPanel.css";
+
 export interface ResultPanelProps {
+  readonly highlight?: string;
+  readonly onReplay?: () => void;
   readonly request: RaceRequest;
   readonly snapshot: RaceSnapshot;
   readonly selectedMarbleIndex: number;
@@ -29,12 +34,14 @@ function stripeBackground(style: MarbleStyle | undefined): string {
 }
 
 function RaceOrder({
+  finishOrder,
   selectedMarbleIndex,
   order,
   roster,
   marbleStyles,
 }: {
   readonly selectedMarbleIndex: number;
+  readonly finishOrder?: readonly number[];
   readonly order: readonly number[];
   readonly roster: readonly string[];
   readonly marbleStyles: readonly MarbleStyle[];
@@ -52,9 +59,9 @@ function RaceOrder({
       }}
     >
       <summary>
-        Final ranking <span>{order.length}</span>
+        {finishOrder ? "Positions at cutoff" : "Final ranking"} <span>{order.length}</span>
       </summary>
-      <ol aria-label="Final ranking">
+      <ol aria-label={finishOrder ? "Positions at cutoff" : "Final ranking"}>
         {order.map((marbleIndex, index) => (
           <li
             key={marbleIndex}
@@ -69,6 +76,7 @@ function RaceOrder({
               }}
             />
             <span>{marbleName(roster, marbleIndex)}</span>
+            {finishOrder && !finishOrder.includes(marbleIndex) && <small>In progress</small>}
             {marbleIndex === selectedMarbleIndex && <strong>Selected</strong>}
           </li>
         ))}
@@ -83,10 +91,22 @@ export function ResultPanel({
   selectedMarbleIndex,
   finalRanking,
   onNewRace,
+  onReplay,
+  highlight,
 }: ResultPanelProps) {
+  const [copyLabel, setCopyLabel] = useState("Copy assignment");
   const selectedName = marbleName(request.roster, selectedMarbleIndex);
   const marbleStyles = createMarbleStyles(request.roster.length);
   const selectedStyle = marbleStyles[selectedMarbleIndex];
+
+  async function copyAssignment(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(`${selectedName} — ${request.task}`);
+      setCopyLabel("Copied");
+    } catch {
+      setCopyLabel("Copy unavailable");
+    }
+  }
 
   return (
     <>
@@ -108,7 +128,23 @@ export function ResultPanel({
           <h1 aria-live="polite" id="result-panel-title">
             {selectedName}
           </h1>
+          {request.task && <p className="result-panel__task">{request.task}</p>}
         </div>
+        {highlight && <p className="result-panel__highlight">{highlight}</p>}
+        {(request.task || onReplay) && (
+          <div className="result-panel__actions">
+            {request.task && (
+              <button type="button" onClick={copyAssignment}>
+                {copyLabel}
+              </button>
+            )}
+            {onReplay && (
+              <button type="button" onClick={onReplay}>
+                Replay finish
+              </button>
+            )}
+          </div>
+        )}
         <dl className="result-panel__details">
           <div>
             <dt>Seed</dt>
@@ -124,6 +160,11 @@ export function ResultPanel({
           </div>
         </dl>
         <RaceOrder
+          finishOrder={
+            request.selectionMode === "first"
+              ? (snapshot.finishOrder ?? [selectedMarbleIndex])
+              : undefined
+          }
           selectedMarbleIndex={selectedMarbleIndex}
           marbleStyles={marbleStyles}
           order={finalRanking}

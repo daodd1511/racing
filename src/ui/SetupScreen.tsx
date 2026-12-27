@@ -1,15 +1,23 @@
 import { useState } from "react";
 
-import { DEFAULT_RACE_CONFIG } from "../race/config";
+import { DEFAULT_RACE_CONFIG, DEFAULT_ROWS, ROW_COUNTS, type RowCount } from "../race/config";
 import type { CameraMode, SelectionMode } from "../race/types";
 
+import { THEMES, type ThemeId } from "../render/theme";
+import "./SetupScreen.css";
+import "./raceSelect.css";
+
 export interface SetupRaceInput {
+  readonly rows: RowCount;
+  readonly theme?: ThemeId;
   readonly roster: readonly string[];
   readonly selectionMode: SelectionMode;
   readonly cameraMode: CameraMode;
 }
 
 export interface SetupScreenProps {
+  readonly initialRows?: RowCount;
+  readonly initialTheme?: ThemeId;
   readonly roster: readonly string[];
   readonly selectionMode: SelectionMode;
   readonly cameraMode?: CameraMode;
@@ -20,16 +28,20 @@ export interface SetupScreenProps {
   readonly copyRoster?: (value: string) => Promise<void>;
 }
 
+function themeSwatch({ accent, trim, ink }: (typeof THEMES)[number]) {
+  return {
+    "--swatch": `linear-gradient(135deg, ${accent} 40%, ${trim} 40% 65%, ${ink} 65%)`,
+  } as React.CSSProperties;
+}
+
 function CameraOption({
   mode,
   title,
-  detail,
   cameraMode,
   onCameraModeChange,
 }: {
   readonly mode: CameraMode;
   readonly title: string;
-  readonly detail: string;
   readonly cameraMode: CameraMode;
   readonly onCameraModeChange?: (cameraMode: CameraMode) => void;
 }) {
@@ -50,7 +62,6 @@ function CameraOption({
       />
       <span className="setup-screen__mode-copy">
         <strong>{title}</strong>
-        <span>{detail}</span>
       </span>
     </label>
   );
@@ -89,13 +100,11 @@ export async function writeRosterToClipboard(value: string): Promise<void> {
 function ModeOption({
   mode,
   title,
-  detail,
   selectionMode,
   onSelectionModeChange,
 }: {
   readonly mode: SelectionMode;
   readonly title: string;
-  readonly detail: string;
   readonly selectionMode: SelectionMode;
   readonly onSelectionModeChange: (selectionMode: SelectionMode) => void;
 }) {
@@ -116,7 +125,6 @@ function ModeOption({
       />
       <span className="setup-screen__mode-copy">
         <strong>{title}</strong>
-        <span>{detail}</span>
       </span>
     </label>
   );
@@ -124,6 +132,8 @@ function ModeOption({
 
 export function SetupScreen({
   roster,
+  initialRows = DEFAULT_ROWS,
+  initialTheme = "factory",
   selectionMode,
   cameraMode = "close-up",
   onRosterChange,
@@ -132,6 +142,8 @@ export function SetupScreen({
   onStart,
   copyRoster = writeRosterToClipboard,
 }: SetupScreenProps) {
+  const [rows, setRows] = useState<RowCount>(initialRows);
+  const [theme, setTheme] = useState(initialTheme);
   const [rosterInput, setRosterInput] = useState(() => roster.join("\n"));
   const [showValidation, setShowValidation] = useState(false);
   const [copyState, setCopyState] = useState<CopyState>("idle");
@@ -169,18 +181,21 @@ export function SetupScreen({
     if (!validRoster) {
       return;
     }
-    onStart({ roster: normalizedRoster, selectionMode, cameraMode });
+
+    onStart({
+      roster: normalizedRoster,
+      selectionMode,
+      cameraMode,
+      rows,
+      ...(theme !== "factory" && { theme }),
+    });
   }
 
   return (
     <main className="setup-screen">
       <section aria-labelledby="setup-title" className="setup-screen__card">
         <div className="setup-screen__content">
-          <p className="setup-screen__eyebrow">Load the hopper</p>
           <h1 id="setup-title">Ready, set, pick.</h1>
-          <p className="setup-screen__intro">
-            One name per marble. The Course stays physical and the result stays in this browser.
-          </p>
           <form className="setup-screen__form" onSubmit={handleSubmit}>
             <div className="setup-screen__field">
               <label className="setup-screen__label" htmlFor="race-roster">
@@ -214,17 +229,15 @@ export function SetupScreen({
             </div>
             <div className="setup-screen__settings">
               <fieldset className="setup-screen__modes">
-                <legend className="setup-screen__label">Who should be selected?</legend>
+                <legend className="setup-screen__label">Pick</legend>
                 <div className="setup-screen__mode-options">
                   <ModeOption
-                    detail="End when one marble crosses Finish."
                     mode="first"
                     onSelectionModeChange={onSelectionModeChange}
                     selectionMode={selectionMode}
                     title="First finisher"
                   />
                   <ModeOption
-                    detail="Race until the final marble reaches Finish."
                     mode="last"
                     onSelectionModeChange={onSelectionModeChange}
                     selectionMode={selectionMode}
@@ -237,20 +250,53 @@ export function SetupScreen({
                 <div className="setup-screen__mode-options">
                   <CameraOption
                     cameraMode={cameraMode}
-                    detail="Track-level view directly above the marbles."
                     mode="close-up"
                     onCameraModeChange={onCameraModeChange}
-                    title="Close up"
+                    title="Close-up"
                   />
                   <CameraOption
                     cameraMode={cameraMode}
-                    detail="Elevated view with more Course visible."
                     mode="broadcast"
                     onCameraModeChange={onCameraModeChange}
                     title="Broadcast"
                   />
                 </div>
               </fieldset>
+              <div className="setup-screen__course">
+                <div className="row-choice" role="radiogroup" aria-labelledby="row-label">
+                  <span id="row-label">Rows</span>
+                  {ROW_COUNTS.map((count) => (
+                    <label key={count}>
+                      <input
+                        type="radio"
+                        name="rows"
+                        value={count}
+                        checked={rows === count}
+                        onChange={() => setRows(count)}
+                      />
+                      <span>{count}</span>
+                    </label>
+                  ))}
+                </div>
+                <label
+                  className="theme-choice"
+                  style={themeSwatch(THEMES.find((item) => item.id === theme) ?? THEMES[0])}
+                >
+                  Theme
+                  <select
+                    className="race-select"
+                    name="theme"
+                    value={theme}
+                    onChange={(event) => setTheme(event.currentTarget.value as ThemeId)}
+                  >
+                    {THEMES.map((item) => (
+                      <option key={item.id} value={item.id} style={themeSwatch(item)}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
             </div>
             <p
               aria-live="polite"
@@ -264,9 +310,6 @@ export function SetupScreen({
               Release the marbles
             </button>
           </form>
-          <a className="setup-screen__lab" href="./showcase.html?lab">
-            Try five obstacles in the lab →
-          </a>
         </div>
         <div aria-hidden="true" className="setup-screen__marbles">
           <span />

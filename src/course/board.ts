@@ -1,7 +1,7 @@
 import type { Spec } from "../modules/types";
 import { SCALE } from "../race/scale";
 import type { Vector3 } from "../race/types";
-import { ARC, COURSE_COLUMNS, COURSE_ROWS } from "./arc";
+import { ARC, COURSE_COLUMNS } from "./arc";
 import { CONNECTOR_EDGE_CLEARANCE, HAIRPIN_REACH_PER_DROP } from "./connectors";
 import { COURSE_MODULES, courseParamValues } from "./courseModules";
 import { buildFinishSpec, buildStartSpec } from "./startFinish";
@@ -59,19 +59,20 @@ function projectedSpecSize(spec: Spec, id: string): ProjectedSize {
 }
 
 /** Specs follow the Arc's slot order, including Start and Finish. */
-export function buildBoard(specs: readonly Spec[]): BoardSpec {
-  if (specs.length !== ARC.length)
-    throw new Error(`Board needs ${ARC.length} configured Slot Specs`);
+export function buildBoard(specs: readonly Spec[], arc: readonly ArcSlot[] = ARC): BoardSpec {
+  const rows = arc.at(-1)!.row + 1;
+  if (specs.length !== arc.length)
+    throw new Error(`Board needs ${arc.length} configured Slot Specs`);
   const sizes = specs.map((spec, index) => projectedSpecSize(spec, `slot-${index}`));
-  const modules = sizes.filter((_, i) => ARC[i].kind === "module");
+  const modules = sizes.filter((_, i) => arc[i].kind === "module");
 
   let widestRow = 0;
   let rowSpan = 0;
-  for (let row = 0; row < COURSE_ROWS; row++) {
+  for (let row = 0; row < rows; row++) {
     let entryY = 0,
       minY = Infinity,
       maxY = -Infinity;
-    const rowSlots = ARC.filter((item) => item.row === row);
+    const rowSlots = arc.filter((item) => item.row === row);
     let width = 0;
     for (const [index, slot] of rowSlots.entries()) {
       const size = sizes[slot.slotIndex];
@@ -99,11 +100,11 @@ export function buildBoard(specs: readonly Spec[]): BoardSpec {
       SCALE.marbleRadius * 2,
   );
   const width = COURSE_COLUMNS * bayWidth + edgeMargin * 2;
-  const height = COURSE_ROWS * bayHeight + edgeMargin * 2;
+  const height = rows * bayHeight + edgeMargin * 2;
   const depth = roundUpToCell(Math.max(...modules.map((size) => size.depth))) + edgeMargin * 2;
   return Object.freeze({
     columns: COURSE_COLUMNS,
-    rows: COURSE_ROWS,
+    rows,
     cellPitch: SCALE.cellPitch,
     bayWidth,
     bayHeight,

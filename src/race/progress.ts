@@ -1,6 +1,6 @@
 import type { Course } from "../course/types";
 import type { Vector3 } from "./types";
-import { DEFAULT_RACE_CONFIG } from "./config";
+import { DEFAULT_RACE_CONFIG, raceTimeoutSeconds } from "./config";
 import type { RaceOutcome, RaceRequest } from "./liveTypes";
 
 const EPSILON = 1e-9;
@@ -356,7 +356,7 @@ export function advanceWatchdog(
   if (state.outcome) {
     return state;
   }
-  if (elapsedSeconds < DEFAULT_RACE_CONFIG.maximumSimulationSeconds) {
+  if (elapsedSeconds < raceTimeoutSeconds(state.course.board.rows)) {
     return immutableState({ ...progressData(state), elapsedSeconds });
   }
   const finished = new Set(state.finishOrder);

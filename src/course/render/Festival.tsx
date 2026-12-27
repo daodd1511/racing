@@ -1,6 +1,7 @@
-import { memo, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { ThemeContext, THEMES, useReducedMotion } from "../../render/theme";
+import { useContext, memo, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Color, Object3D, type InstancedMesh } from "three";
+import { Shape, Path, Color, Object3D, type InstancedMesh, type MeshStandardMaterial } from "three";
 import type { Course } from "../types";
 import type { Vector3 } from "../../race/types";
 
@@ -11,19 +12,18 @@ interface Piece {
   tilt?: number;
 }
 
-const navy = "#233854",
-  cream = "#ffefc6",
-  coral = "#e6422c",
-  yellow = "#ffbe28";
-const palette = [coral, cream, "#4b8ece", yellow, "#2bb09d", "#eb718c", navy];
+const cream = "#ffefc6";
+const palette = ["#e6422c", cream, "#4b8ece", "#ffbe28", "#2bb09d", "#eb718c", "#233854"];
 
-function scenery(course: Course) {
+function scenery(course: Course, theme: (typeof THEMES)[number]) {
+  const { ink: navy, accent: coral, trim: yellow, id } = theme;
+  const wheels: Piece[] = [];
   const blocks: Piece[] = [],
     crowd: Piece[] = [],
     round: Piece[] = [],
     peaks: Piece[] = [],
     flags: Piece[] = [];
-  const base = (-course.board.bayHeight * course.board.rows) / 2 - 0.7;
+
   const panel = (position: Vector3, size: Vector3, color: string, tilt = 0) =>
     blocks.push({ position, size, color, tilt });
   const sphere = (position: Vector3, r: number, color: string) =>
@@ -33,7 +33,7 @@ function scenery(course: Course) {
     const x = (bounds.min[0] + bounds.max[0]) / 2;
     const y = (entry.position[1] + exit.position[1]) / 2;
     const z = bounds.min[2] - 0.42;
-    const accent = [coral, "#118a94", "#305699"][slotIndex % 3];
+    const accent = [coral, navy, yellow][slotIndex % 3];
     const width = Math.min(1.64, bounds.max[0] - bounds.min[0] - 0.14);
     for (const sign of [-1, 1]) {
       panel([x + sign * width * 0.4, y - 0.028, z - 0.15], [0.055, 0.56, 0.07], navy);
@@ -88,32 +88,75 @@ function scenery(course: Course) {
 
     for (const side of [-1, 1]) {
       const px = x + side * (width / 2 + 0.18);
-      const height = 0.75 + 0.13 * (slotIndex % 4);
-      panel([px, y - 0.22, z - 0.6], [0.085, 1.06, 0.085], "#68453a");
-      for (let layer = 0; layer < 3; layer++)
-        peaks.push({
-          position: [px, y + 0.18 + layer * height * 0.26, z - 0.6],
-          size: [0.28 - layer * 0.047, height * 0.69, 0.28 - layer * 0.047],
-          color: ["#186657", "#228166", "#52a578"][layer],
+      const py = y + 0.36,
+        pz = z - 0.6;
+      if (id === "factory" || id === "carnival") {
+        panel([px, y - 0.12, pz - 0.06], [0.08, 1, 0.07], navy);
+        wheels.push({
+          position: [px, py, pz],
+          size: [0.25, 0.25, 0.05],
+          color: side > 0 ? yellow : coral,
         });
+        sphere([px, py, pz + 0.025], 0.055, navy);
+        if (id === "factory") {
+          panel([px, y - 0.04, pz - 0.16], [0.2, 1.38, 0.16], navy);
+          panel([px, y + 0.57, pz - 0.16], [0.215, 0.055, 0.17], coral);
+        } else {
+          for (let i = 0; i < 10; i++) {
+            const a = (i * Math.PI) / 5;
+            sphere(
+              [px + 0.245 * Math.cos(a), py + 0.245 * Math.sin(a), pz],
+              0.033,
+              i % 2 ? cream : yellow,
+            );
+          }
+        }
+      } else if (id === "sky") {
+        for (let j = -1; j <= 1; j++)
+          round.push({
+            position: [px + j * 0.16, py, pz],
+            size: [0.2, j === 0 ? 0.2 : 0.118, 0.15],
+            color: cream,
+          });
+      } else if (id === "toybox") {
+        for (let j = 0; j < 4; j++) {
+          const h = y - 0.17 + j * 0.23;
+          panel([px, h, pz], [0.23, 0.22, 0.23], [coral, yellow, navy, "#39b990"][j]);
+          sphere([px, h + 0.11, pz], 0.054, cream);
+        }
+      } else {
+        for (let j = 0; j < 3; j++) {
+          const tx = px + side * j * 0.133;
+          const top = y + 0.8 - j * 0.18;
+          panel([tx, top - 0.63, pz], [0.12, 1.26, 0.14], navy);
+          panel([tx, top, pz], [0.12, 0.024, 0.14], j % 2 ? coral : yellow);
+        }
+      }
     }
   }
+  const base = (-course.board.bayHeight * course.board.rows) / 2 - 0.7;
   for (let i = 0; i < 54; i++) {
     const angle = (2 * Math.PI * i) / 54;
     const x = 26 * Math.cos(angle),
       z = 20 * Math.sin(angle);
     const height = 11 + Math.sin(i * 7.4) * 4.3;
-    peaks.push({
-      position: [x, base + height / 2, z],
-      size: [5, height, 5],
-      color: ["#518997", "#689e9c", "#47858c"][i % 3],
-    });
-    peaks.push({
-      position: [x, base + height * 0.9, z],
-      size: [1.03, height * 0.205, 1.03],
-      color: "#fff9ed",
-    });
-    if (i % 3 === 0)
+    if (id === "sky")
+      peaks.push({
+        position: [x, base + height / 2, z],
+        size: [5, height, 5],
+        color: ["#518997", "#689e9c", "#47858c"][i % 3],
+      });
+    if (id === "sky")
+      peaks.push({
+        position: [x, base + height * 0.9, z],
+        size: [1.03, height * 0.205, 1.03],
+        color: "#fff9ed",
+      });
+    if (id !== "sky") {
+      panel([x, base + height / 2, z], [4, height, 4], i % 2 ? navy : theme.floor);
+      panel([x, base + height, z], [4, 0.16, 4], yellow);
+    }
+    if (id === "sky" && i % 3 === 0)
       for (let j = 0; j < 3; j++)
         round.push({
           position: [x * 0.78 + j * 0.85, 6 + (i % 5) * 1.3 + 0.3 * (j % 2), z * 0.78],
@@ -121,18 +164,52 @@ function scenery(course: Course) {
           color: "#fffcf1",
         });
   }
-  return { blocks, crowd, round, peaks, flags };
+  return { blocks, crowd, round, peaks, flags, wheels };
+}
+
+const jumpHeight = 0.053;
+
+function CrowdMaterial() {
+  const reduced = useReducedMotion();
+  const time = useMemo(() => ({ value: -1 }), []);
+  const compile = useMemo<MeshStandardMaterial["onBeforeCompile"]>(
+    () => (shader) => {
+      shader.uniforms.crowdTime = time;
+      shader.vertexShader =
+        "uniform float crowdTime;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+      if (crowdTime >= 0.0) {
+        float wave = sin(crowdTime * 3.0 - instanceMatrix[3].x * 4.0);
+        float lift = smoothstep(0.55, 1.0, wave);
+        // Convert the jump from track units to the unit sphere before instance scaling.
+        transformed.y += ${jumpHeight} * lift / instanceMatrix[1].y;
+      }`,
+        );
+    },
+    [time],
+  );
+
+  useFrame(({ clock }) => {
+    time.value = reduced ? -1 : clock.elapsedTime;
+  });
+
+  return <meshStandardMaterial roughness={0.75} flatShading onBeforeCompile={compile} />;
 }
 
 function Batch({
   pieces,
   children,
   wave = false,
+  spin = false,
 }: {
   pieces: Piece[];
   children: ReactNode;
   wave?: boolean;
+  spin?: boolean;
 }) {
+  const reduced = useReducedMotion();
   const ref = useRef<InstancedMesh>(null);
   useLayoutEffect(() => {
     const mesh = ref.current!;
@@ -149,28 +226,60 @@ function Batch({
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();
-  }, [pieces]);
+    if (wave && mesh.boundingSphere) mesh.boundingSphere.radius += jumpHeight;
+  }, [pieces, wave]);
   useFrame(({ clock }) => {
     const mesh = ref.current;
-    if (!wave || !mesh) return;
-    const time = clock.elapsedTime * 3;
+    if (!spin || reduced || !mesh) return;
+    const a = clock.elapsedTime * 0.42;
+    const sine = Math.sin(a),
+      cosine = Math.cos(a);
+    const data = mesh.instanceMatrix.array;
     for (let i = 0; i < pieces.length; i++) {
-      const [x, y] = pieces[i].position;
-      const jump = Math.max(0, Math.sin(time - 4 * x) - 0.72);
-      mesh.instanceMatrix.array[i * 16 + 13] = y + 0.19 * jump;
+      const r = pieces[i].size[0],
+        offset = i * 16;
+      const sin = sine * r * (i % 2 ? 1 : -1);
+      data[offset] = data[offset + 5] = cosine * r;
+      data[offset + 1] = sin;
+      data[offset + 4] = -sin;
     }
     mesh.instanceMatrix.needsUpdate = true;
   });
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, pieces.length]}>
       {children}
-      <meshStandardMaterial roughness={0.75} flatShading />
+      {wave ? <CrowdMaterial /> : <meshStandardMaterial roughness={0.75} flatShading />}
     </instancedMesh>
   );
 }
 
+function wheelShape(gear: boolean) {
+  const outline = new Shape();
+  if (gear) {
+    for (let i = 0; i < 48; i++) {
+      const angle = (i * Math.PI) / 24;
+      const r = i % 4 < 2 ? 1 : 0.81;
+      if (i === 0) outline.moveTo(r, 0);
+      else outline.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+    }
+    outline.closePath();
+  } else outline.absarc(0, 0, 1, 0, Math.PI * 2);
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    const hole = new Path();
+    hole.absarc(0.51 * Math.cos(a), 0.51 * Math.sin(a), 0.193, 0, 2 * Math.PI, true);
+    outline.holes.push(hole);
+  }
+  return outline;
+}
+
 export const Festival = memo(function Festival({ course }: { course: Course }) {
-  const { blocks, crowd, round, peaks, flags } = useMemo(() => scenery(course), [course]);
+  const id = useContext(ThemeContext);
+  const theme = THEMES.find((t) => t.id === id) ?? THEMES[0];
+  const { blocks, crowd, round, peaks, flags, wheels } = useMemo(
+    () => scenery(course, theme),
+    [course, theme],
+  );
   return (
     <group name="trackside-festival">
       <Batch pieces={blocks}>
@@ -182,9 +291,21 @@ export const Festival = memo(function Festival({ course }: { course: Course }) {
       <Batch pieces={round}>
         <icosahedronGeometry args={[1, 1]} />
       </Batch>
-      <Batch pieces={peaks}>
-        <coneGeometry args={[1, 1, 8]} />
-      </Batch>
+      {wheels.length > 0 && (
+        <Batch pieces={wheels} spin={id === "factory"}>
+          <extrudeGeometry
+            args={[
+              wheelShape(id === "factory"),
+              { depth: 1, bevelEnabled: false, curveSegments: 12 },
+            ]}
+          />
+        </Batch>
+      )}
+      {peaks.length > 0 && (
+        <Batch pieces={peaks}>
+          <coneGeometry args={[1, 1, 8]} />
+        </Batch>
+      )}
       <Batch pieces={flags}>
         <cylinderGeometry args={[0.5, 0, 1, 4]} />
       </Batch>

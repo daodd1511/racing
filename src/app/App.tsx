@@ -1,4 +1,8 @@
-import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { DEFAULT_ROWS, type RowCount } from "../race/config";
+import { ThemeContext, type ThemeId } from "../render/theme";
+import { createRecorder, createPlayback, raceHighlight } from "./raceRecording";
+import { FinishReplay } from "./FinishReplay";
+import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 
 import { createRaceAudio, type RaceAudio } from "../audio/createRaceAudio";
 import { selectRaceMusicTrack } from "../audio/raceMusic";
@@ -20,7 +24,7 @@ export interface AppProps {
   readonly store?: RaceStore;
   readonly createAudio?: () => RaceAudio;
   readonly createSeed?: RaceSeedSource;
-  readonly createCourse?: (seed: number) => Course;
+  readonly createCourse?: (seed: number, options?: { rows: RowCount }) => Course;
   readonly onRaceContact?: (event: RaceContactEvent) => void;
   readonly onRaceOutcome?: (outcome: RaceOutcome) => void;
 }
@@ -42,6 +46,7 @@ function createCommittedRaceRecord({
 }): CommittedRaceRecord {
   return Object.freeze({
     seed: request.seed,
+    rows: request.rows ?? DEFAULT_ROWS,
     committedAtEpochMs: Date.now(),
     roster: Object.freeze([...request.roster]),
     selectionMode: request.selectionMode,
@@ -66,6 +71,12 @@ export function App({
   );
   const [muted, setMuted] = useState(true);
   const [cameraMode, setCameraMode] = useState<CameraMode>("close-up");
+  const [theme, setTheme] = useState<ThemeId>("factory");
+  const [rows, setRows] = useState<RowCount>(DEFAULT_ROWS);
+  const recorder = useRef<ReturnType<typeof createRecorder> | null>(null);
+  const [clip, setClip] = useState<readonly RaceSnapshot[]>([]);
+  const [playback, setPlayback] = useState<ReturnType<typeof createPlayback> | null>(null);
+  const stopReplay = useCallback(() => setPlayback(null), []);
   const audioRef = useRef<RaceAudio | null>(null);
   const snapshotRef = useRef<RaceSnapshot | null>(null);
   const terminalSeedRef = useRef<number | null>(null);
@@ -84,6 +95,9 @@ export function App({
   }, [createAudio]);
 
   function resetRaceReferences(): void {
+    recorder.current = null;
+    setClip([]);
+    stopReplay();
     snapshotRef.current = null;
     terminalSeedRef.current = null;
   }
@@ -111,13 +125,16 @@ export function App({
 
   function handleStart(input: SetupRaceInput): void {
     setCameraMode(input.cameraMode);
+    setRows(input.rows);
+    setTheme(input.theme ?? "factory");
     const seed = createSeed();
     const request: RaceRequest = Object.freeze({
       seed,
       roster: Object.freeze([...input.roster]),
       selectionMode: input.selectionMode,
+      rows: input.rows,
     });
-    const course = createCourse(seed);
+    const course = createCourse(seed, { rows: request.rows ?? DEFAULT_ROWS });
     store.saveRoster(request.roster);
     store.saveSettings({ selectionMode: request.selectionMode });
     resetRaceReferences();
@@ -127,6 +144,8 @@ export function App({
 
   function handleSnapshot(snapshot: RaceSnapshot): void {
     if (session.kind === "racing") {
+      recorder.current ??= createRecorder();
+      recorder.current.record(snapshot);
       snapshotRef.current = snapshot;
     }
   }
@@ -158,6 +177,8 @@ export function App({
     }
 
     const record = createCommittedRaceRecord({ request: session.request, outcome });
+    setClip(recorder.current?.finish(outcome.selectedMarbleIndex) ?? []);
+    recorder.current = null;
     store.appendCommittedRace(record);
     dispatch({ kind: "complete-race", outcome, snapshot, record });
   }
@@ -174,11 +195,10 @@ export function App({
 
     const seed = createSeed();
     const request: RaceRequest = Object.freeze({
+      ...session.request,
       seed,
-      roster: Object.freeze([...session.request.roster]),
-      selectionMode: session.request.selectionMode,
     });
-    const course = createCourse(seed);
+    const course = createCourse(seed, { rows: request.rows ?? DEFAULT_ROWS });
     resetRaceReferences();
     audioRef.current?.startMusic(selectRaceMusicTrack(seed));
     dispatch({ kind: "retry-race", request, course });
@@ -193,6 +213,8 @@ export function App({
   if (session.kind === "setup") {
     content = (
       <SetupScreen
+        initialRows={rows}
+        initialTheme={theme}
         cameraMode={cameraMode}
         onCameraModeChange={handleCameraModeChange}
         onRosterChange={handleRosterChange}
@@ -211,16 +233,26 @@ export function App({
           cameraMode={cameraMode}
           course={session.course}
           request={session.request}
+          replayFrame={playback?.frame}
           frozen={!racing}
           snapshot={racing ? null : session.snapshot}
           onContact={racing && onRaceContact !== undefined ? handleContact : undefined}
           onOutcome={racing ? handleOutcome : undefined}
           onSnapshot={racing ? handleSnapshot : undefined}
         />
-        {!racing && (
+        {playback && session.kind === "result" && (
+          <FinishReplay
+            name={session.record.selectedName}
+            playback={playback}
+            onClose={stopReplay}
+          />
+        )}
+        {!racing && !playback && (
           <div className="terminal-race__overlay">
             {session.kind === "result" ? (
               <ResultPanel
+                highlight={raceHighlight(session.snapshot, session.request.roster)}
+                onReplay={clip.length > 1 ? () => setPlayback(createPlayback(clip)) : undefined}
                 finalRanking={session.record.finalRanking}
                 onNewRace={handleNewRace}
                 request={session.request}
@@ -247,7 +279,7 @@ export function App({
         <p className="app-shell__brand">Marble Mayhem</p>
         <AudioToggle muted={muted} onMutedChange={handleMutedChange} />
       </header>
-      {content}
+      <ThemeContext.Provider value={theme}>{content}</ThemeContext.Provider>
     </div>
   );
 }

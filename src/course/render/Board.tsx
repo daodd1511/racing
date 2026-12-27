@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from "react";
+import { THEMES, ThemeContext } from "../../render/theme";
+import { useContext, useEffect, useMemo } from "react";
 import * as THREE from "three";
 
 import type { BoardSpec } from "../types";
@@ -46,6 +47,8 @@ export function holePositionsForBoard(board: BoardSpec): readonly Vector3[] {
 /** Render-only Board backstop. The grid shares `BoardSpec.cellPitch` with
  * Course occupancy, so it never changes when a seed swaps Module roles. */
 export function Board({ board }: BoardProps) {
+  const id = useContext(ThemeContext);
+  const theme = THEMES.find((t) => t.id === id) ?? THEMES[0];
   const width = board.bounds.max[0] - board.bounds.min[0];
   const height = board.bounds.max[1] - board.bounds.min[1];
   const centerX = (board.bounds.min[0] + board.bounds.max[0]) / 2;
@@ -83,7 +86,7 @@ export function Board({ board }: BoardProps) {
         position={[centerX, (-board.rows * board.bayHeight) / 2 - 0.7, 0]}
       >
         <planeGeometry args={[width * 2, height * 4]} />
-        <meshStandardMaterial color="#71a56d" roughness={1} />
+        <meshStandardMaterial color={theme.floor} roughness={1} />
       </mesh>
       <mesh position={[centerX, centerY, backstopZ]} receiveShadow>
         <boxGeometry args={[width, height, BACKSTOP_DEPTH]} />

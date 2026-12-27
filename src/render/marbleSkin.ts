@@ -30,7 +30,10 @@ function createStripeTexture(style: MarbleStyle): DataTexture {
 
   for (let y = 0; y < TEXTURE_HEIGHT; y += 1) {
     for (let x = 0; x < TEXTURE_WIDTH; x += 1) {
-      const channels = (x + y * 2) % STRIPE_PERIOD < ACCENT_WIDTH ? accent : primary;
+      let marked = (x + y * 2) % STRIPE_PERIOD < ACCENT_WIDTH;
+      if (style.pattern === "band") marked = Math.abs(y - TEXTURE_HEIGHT / 2) < 7;
+      if (style.pattern === "check") marked = (Math.floor(x / 16) + Math.floor(y / 16)) % 2 === 0;
+      const channels = marked ? accent : primary;
       const offset = (y * TEXTURE_WIDTH + x) * 4;
       data[offset] = channels[0];
       data[offset + 1] = channels[1];
@@ -55,11 +58,11 @@ function createStripeTexture(style: MarbleStyle): DataTexture {
   return texture;
 }
 
-/** Returns one app-lifetime GPU skin per stable color pair. The fixed palette
+/** Returns one app-lifetime GPU skin per stable design. The fixed palette
  * caps this cache at fifteen small textures and lets live/frozen scenes reuse
  * them across React Strict Mode remounts without disposing an active texture. */
 export function marbleStripeTexture(style: MarbleStyle): DataTexture {
-  const key = `${style.color}:${style.accentColor}`;
+  const key = `${style.pattern}:${style.color}:${style.accentColor}`;
   const cached = stripeTextures.get(key);
   if (cached !== undefined) return cached;
 

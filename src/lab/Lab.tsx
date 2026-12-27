@@ -1,8 +1,11 @@
+import { roadmap } from "./roadmap";
+import { cradleFrames } from "../modules/raceObstacles";
+import { Pendulum } from "../modules/render/Pendulum";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Quaternion, Vector3, type Mesh } from "three";
+import { Quaternion, Vector3, type Group, type Mesh } from "three";
 import { SpecVisuals } from "../modules/render/ModuleColliders";
 import { StaticSpecVisuals } from "../modules/render/StaticSpecVisuals";
 import { KINEMATIC_FIXED_STEP_SECONDS as dt } from "../modules/kinematics";
@@ -28,6 +31,14 @@ function Rig({
   replay: () => void;
 }) {
   const trial = useRef<ReturnType<typeof createTrial> | null>(null);
+  const swings = useRef<(Group | null)[]>([]);
+  const bobPoses = useMemo(
+    () =>
+      cradleFrames([prototype.spec]).flatMap(({ bobs }) =>
+        bobs.map(() => ({ position: new Vector3(), rotation: new Quaternion() })),
+      ),
+    [prototype],
+  );
   const meshes = useRef<(Mesh | null)[]>([]);
   const shadows = useRef<(Mesh | null)[]>([]);
   const poses = useMemo(
@@ -49,12 +60,13 @@ function Rig({
   useEffect(() => {
     const run = createTrial(prototype);
     trial.current = run;
+    run.bobs.forEach((bob, i) => bobPoses[i].position.copy(bob.translation()));
     run.marbles.forEach((body, i) => poses[i].position.copy(body.translation()));
     return () => {
       trial.current = null;
       run.world.free();
     };
-  }, [prototype, poses]);
+  }, [prototype, poses, bobPoses]);
   useFrame((_, delta) => {
     const run = trial.current;
     if (!run) return;
@@ -65,12 +77,22 @@ function Rig({
         poses[i].position.copy(body.translation());
         poses[i].rotation.copy(body.rotation());
       });
+      run.bobs.forEach((bob, i) => {
+        bobPoses[i].position.copy(bob.translation());
+        bobPoses[i].rotation.copy(bob.rotation());
+      });
       run.advance();
       pending.current -= dt;
       elapsed.current += dt;
     }
     if (before !== run.order.length) report([...run.order]);
     const alpha = pending.current / dt;
+    run.bobs.forEach((bob, i) => {
+      const swing = swings.current[i];
+      if (!swing) return;
+      swing.position.copy(bobPoses[i].position).lerp(bob.translation(), alpha);
+      swing.quaternion.copy(bobPoses[i].rotation).slerp(target.copy(bob.rotation()), alpha);
+    });
     run.marbles.forEach((body, i) => {
       const mesh = meshes.current[i],
         shadow = shadows.current[i];
@@ -95,6 +117,16 @@ function Rig({
           spec={moving}
           readTransforms={() => prototype.step(Math.max(0, elapsed.current - dt + pending.current))}
         />
+        {bobPoses.map((_, i) => (
+          <group
+            key={i}
+            ref={(group) => {
+              swings.current[i] = group;
+            }}
+          >
+            <Pendulum index={i} />
+          </group>
+        ))}
         {styles.map((style, i) => (
           <group key={i}>
             <mesh
@@ -138,6 +170,9 @@ export function Lab() {
       prototypes.findIndex((p) => encodeURIComponent(p.name) === location.hash.slice(1)),
     ),
   );
+  const previous = index >= roadmap.length;
+  const start = previous ? roadmap.length : 0;
+  const group = previous ? prototypes.slice(start) : prototypes.slice(0, roadmap.length);
   const selected = prototypes[index];
   const prototype = useMemo(() => selected.build(), [selected]);
   const [run, setRun] = useState(0);
@@ -156,26 +191,32 @@ export function Lab() {
     setRun((n) => n + 1);
     setPaused(false);
   }
+  function selectPrototype(i: number) {
+    setIndex(i);
+    history.replaceState(null, "", "#" + encodeURIComponent(prototypes[i].name));
+    replay();
+  }
   return (
     <main className="lab">
       <header>
         <a href="./">← Marble Mayhem</a>
-        <span>Prototype &nbsp; 0{index + 1} / 05</span>
+        <button
+          className="lab-switch"
+          onClick={() => selectPrototype(previous ? 0 : roadmap.length)}
+        >
+          {previous ? "View new prototypes" : "View earlier prototypes"}
+        </button>
       </header>
       <div className="lab-heading">
         <h1>Obstacle lab</h1>
         <span>12 marbles · Same start every run</span>
       </div>
       <nav aria-label="Obstacle prototypes">
-        {prototypes.map((p, i) => (
+        {group.map((p, i) => (
           <button
             key={p.name}
-            aria-pressed={index === i}
-            onClick={() => {
-              setIndex(i);
-              history.replaceState(null, "", "#" + encodeURIComponent(p.name));
-              replay();
-            }}
+            aria-pressed={index === start + i}
+            onClick={() => selectPrototype(start + i)}
           >
             <small>0{i + 1}</small>
             {p.name}

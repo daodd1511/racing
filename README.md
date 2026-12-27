@@ -4,6 +4,8 @@ A hosted static page that picks a person at random from a pasted list and
 reveals the result as a 3D marble race down a physical raceway.
 Physics decides the winner — no pre-drawn result, no rigged race.
 
+See the [product roadmap](docs/ROADMAP.md) for the feature list and validation results.
+
 ## Local commands
 
 ```
@@ -21,12 +23,18 @@ pnpm preview         # serve the production build locally
 ## Production flow
 
 `index.html` mounts the React picker. Paste a Roster of 1–15 names, choose
-**First** or **Last**, and start the race. The same seeded physical Course
-drives the live viewport, minimap, and standings; it does not preselect a
-result.
+**First** or **Last**, and select **1–5 rows** before release.
+The default is three. Only the final row has Express Lane openings.
 
-When the race ends, the app freezes the Course, records the selected name
-once, and shows the result immediately. If the
+Choose a theme and camera before release. During the race, select a name
+in the standings to follow that marble. Choose **Auto** to return to the
+leader or last contender. Camera and theme changes leave the physics unchanged.
+
+The result shows the selected name and ranking. In **First** mode,
+the ranking marks unfinished marbles at the cutoff. **Replay finish** plays the last three
+seconds at half speed without running the simulation or recording another result.
+
+If the
 watchdog reaches its simulation limit, the app records no result and offers a
 new-seed retry or a return to setup.
 
@@ -38,9 +46,7 @@ Run `pnpm dev`, then use these entry pages:
 - `/showcase.html` — Module tuning Showcase.
 - `/course.html` — fixed 15-marble Course review harness.
 
-The two development pages are intentionally separate from the production
-picker. They are included in the production build for review, not linked from
-the picker flow.
+Open the obstacle lab directly at `/showcase.html?lab`. The Drawbridge stays in the lab.
 
 ## Design references
 

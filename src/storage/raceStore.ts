@@ -1,4 +1,4 @@
-import { DEFAULT_PICKER_SETTINGS, DEFAULT_RACE_CONFIG } from "../race/config";
+import { DEFAULT_PICKER_SETTINGS, DEFAULT_RACE_CONFIG, ROW_COUNTS } from "../race/config";
 import type {
   CommittedRaceRecord,
   PickerSettingsV1,
@@ -55,6 +55,7 @@ function isCommittedRaceRecord(value: unknown): value is CommittedRaceRecord {
 
   return (
     Number.isSafeInteger(record.seed) &&
+    (record.rows === undefined || ROW_COUNTS.includes(record.rows)) &&
     Number.isSafeInteger(record.committedAtEpochMs) &&
     isValidRoster(record.roster, false) &&
     typeof rosterSize === "number" &&

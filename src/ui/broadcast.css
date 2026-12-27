@@ -1,0 +1,202 @@
+.race-controls {
+  display: flex;
+  gap: 0.4rem;
+  min-width: 0;
+  z-index: 2;
+}
+
+.race-controls :is(button, select) {
+  min-width: 0;
+  max-width: 13rem;
+  min-height: 2.65rem;
+  padding: 0.4rem 0.65rem;
+  font: inherit;
+  font-size: 0.85rem;
+  border: var(--edge) solid var(--ink-800);
+  border-radius: var(--radius-sm);
+  background: var(--cream);
+  color: var(--ink-800);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.race-controls button {
+  background: var(--yellow);
+  white-space: nowrap;
+}
+
+.standings__name button {
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.standings__name button::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.standings__row:has(button:is(:hover, :focus-visible, [aria-pressed="true"])) {
+  background: var(--blue);
+}
+
+.standings__checkpoint b {
+  color: var(--yellow);
+}
+
+.starting-lights {
+  display: flex;
+  gap: 0.45rem;
+  margin: 0.5rem auto;
+  padding: 0.4rem;
+  border-radius: 2rem;
+  background: var(--ink-900);
+}
+
+.starting-lights i {
+  width: 1.2rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ink-600);
+}
+
+.starting-lights i[data-light="red"] {
+  background: #ff5036;
+}
+
+.starting-lights i[data-light="go"] {
+  background: #56ed86;
+}
+
+.broadcast-race .broadcast-race__countdown {
+  max-width: 85%;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.race-callout:not(:empty) {
+  position: absolute;
+  z-index: 2;
+  left: 1rem;
+  bottom: 8rem;
+  max-width: min(40%, 22rem);
+  padding: 0.5rem 0.75rem;
+  background: var(--yellow);
+  color: var(--ink-900);
+  border: var(--edge-thin) solid var(--ink-800);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+@media (min-width: 901px) {
+  .race-hud {
+    position: absolute;
+    z-index: 2;
+    left: clamp(0.9rem, 2vw, 1.75rem);
+    top: clamp(0.9rem, 2vw, 1.75rem);
+    width: min(42rem, calc(100% - 24rem));
+    display: grid;
+    gap: 0.7rem;
+  }
+
+  .race-hud .broadcast-race__telemetry {
+    position: static;
+    grid-area: auto;
+    width: 100%;
+  }
+}
+
+@media (max-width: 900px) {
+  .race-hud {
+    display: contents;
+  }
+  .broadcast-race:has(.race-controls) {
+    grid-template-areas: "telemetry" "course" "controls" "chrome";
+  }
+
+  .race-controls {
+    grid-area: controls;
+  }
+
+  .race-controls select {
+    flex: 1;
+  }
+
+  .broadcast-race .broadcast-race__course {
+    min-height: 20rem;
+  }
+
+  .broadcast-race__course:has(.broadcast-race__countdown) .broadcast-race__tracking {
+    display: none;
+  }
+
+  .broadcast-race .broadcast-race__tracking {
+    max-width: 60%;
+    padding: 0.35rem 0.6rem 0.65rem;
+  }
+
+  .race-callout:not(:empty) {
+    bottom: auto;
+    top: 0.8rem;
+    max-width: calc(100% - 2rem);
+    font-size: 0.75rem;
+  }
+
+  .broadcast-race .broadcast-race__countdown {
+    padding: 0.65rem;
+    font-size: 0.85rem;
+  }
+
+  .broadcast-race .broadcast-race__countdown strong {
+    font-size: 4rem;
+  }
+
+  .broadcast-race .broadcast-race__countdown b {
+    max-height: 4.5rem;
+    overflow: auto;
+  }
+
+  .broadcast-race.race-replay {
+    grid-template-areas: "course";
+    padding: 0;
+  }
+}
+
+.broadcast-race__telemetry .task-copy {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+
+@media (min-width: 901px) {
+  .broadcast-race .broadcast-race__telemetry:has(.task-copy) p:last-child {
+    flex-grow: 2.5;
+  }
+}
+
+.race-controls .race-select,
+.race-controls option[value=""] {
+  --swatch: repeating-conic-gradient(var(--ink-800) 0 25%, var(--paper) 25% 50%) center / 9px 9px;
+}
+
+.race-controls .race-select {
+  width: 13rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.race-controls .race-select option {
+  white-space: normal;
+}

@@ -266,3 +266,53 @@ describe("BroadcastRace", () => {
     expect(screen.queryByRole("button", { name: "Emit snapshot" })).toBeNull();
   });
 });
+
+it("follows a standings selection, changes view and returns to the trailer", () => {
+  const request = { seed: 11, roster: ["Avery", "Blake"], selectionMode: "last" as const };
+  const snapshot = { ...runtime.snapshot, finishOrder: [0] };
+  const { rerender } = render(
+    <BroadcastRace frozen course={course} request={request} snapshot={snapshot} />,
+  );
+  expect(screen.getByText("1 left to finish")).toBeTruthy();
+  const button = screen.getByRole("button", { name: "Follow Avery" });
+  fireEvent.click(button);
+  expect(screen.getByText("Following")).toBeTruthy();
+  expect(button.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "Close up" }));
+  expect(screen.getByRole("button", { name: "Broadcast" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Auto" }));
+  expect(screen.getByText("Tracking trailer")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Follow marble"), { target: { value: "0" } });
+  expect(screen.getByText("Following")).toBeTruthy();
+  const canvas = screen.getByTestId("canvas");
+  rerender(
+    <BroadcastRace
+      frozen
+      course={course}
+      request={request}
+      replayFrame={{ current: runtime.snapshot }}
+      snapshot={snapshot}
+    />,
+  );
+  expect(screen.getByTestId("canvas")).toBe(canvas);
+  expect(screen.queryByText("Following")).toBeNull();
+  expect(screen.queryByLabelText("Race telemetry")).toBeNull();
+});
+
+it("releases with green lights and shows who gets the task", () => {
+  vi.useFakeTimers();
+  render(
+    <BroadcastRace
+      course={course}
+      request={{ seed: 11, task: "Take notes", roster: ["Avery", "Blake"], selectionMode: "first" }}
+    />,
+  );
+  expect(screen.getAllByText("Take notes")).toHaveLength(2);
+  expect(screen.getByText("First finisher gets the task")).toBeTruthy();
+  for (const count of [1, 2, 3]) {
+    expect(document.querySelectorAll('[data-light="red"]')).toHaveLength(count);
+    act(() => vi.advanceTimersByTime(750));
+  }
+  expect(document.querySelectorAll('[data-light="go"]')).toHaveLength(3);
+  expect(screen.getByText("GO!")).toBeTruthy();
+});

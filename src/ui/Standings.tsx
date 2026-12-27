@@ -1,3 +1,4 @@
+import { checkpointChange } from "./raceCommentary";
 import type { Course } from "../course/types";
 import {
   createMarbleStyles,
@@ -8,6 +9,8 @@ import type { RaceSnapshot } from "../race/liveTypes";
 import type { SelectionMode } from "../race/types";
 
 export interface StandingsProps {
+  readonly favorite?: number | null;
+  readonly onFollow?: (index: number | null) => void;
   readonly course: Course;
   readonly roster: readonly string[];
   readonly snapshot: RaceSnapshot | null;
@@ -78,6 +81,8 @@ export function createStandingsRows({
 
 export function Standings({
   course,
+  favorite,
+  onFollow,
   roster,
   snapshot,
   finalRanking,
@@ -91,17 +96,23 @@ export function Standings({
   return (
     <section aria-labelledby="standings-title" className="standings">
       <header className="standings__header">
-        <p>Live order</p>
+        <p>{onFollow ? "Tap to follow" : "Live order"}</p>
         <h2 id="standings-title">Standings</h2>
       </header>
       <div className="standings__scroll">
         <ol className="standings__list">
           {rows.map((row) => {
-            const checkpoint =
-              row.checkpoint === null ? "Pending" : `CP ${row.checkpoint} / ${checkpointCount}`;
+            const change = snapshot ? checkpointChange(snapshot, row.marbleIndex) : 0;
+            const selected = favorite === row.marbleIndex;
+            const finished = snapshot?.finishOrder?.includes(row.marbleIndex);
+            const checkpoint = finished
+              ? "Finished"
+              : row.checkpoint === null
+                ? "Pending"
+                : `CP ${row.checkpoint} / ${checkpointCount}`;
             const split =
               row.latestSplitSeconds === null ? "—" : formatRaceTime(row.latestSplitSeconds);
-            const progress = courseProgress(row.checkpoint, checkpointCount);
+            const progress = finished ? 1 : courseProgress(row.checkpoint, checkpointCount + 1);
             return (
               <li
                 className={`standings__row${row.decisive ? " standings__row--decisive" : ""}`}
@@ -118,11 +129,25 @@ export function Standings({
                     background: marbleStripeBackground({
                       color: row.color,
                       accentColor: row.accentColor,
-                      pattern: "stripe",
+                      pattern: marbleStyles?.[row.marbleIndex]?.pattern ?? "stripe",
                     }),
                   }}
                 />
-                <span className="standings__name">{row.name}</span>
+                <span className="standings__name">
+                  {onFollow ? (
+                    <button
+                      type="button"
+                      aria-label={`Follow ${row.name}`}
+                      aria-pressed={selected}
+                      onClick={() => onFollow(selected ? null : row.marbleIndex)}
+                    >
+                      {selected && <span aria-hidden="true">◎ </span>}
+                      {row.name}
+                    </button>
+                  ) : (
+                    row.name
+                  )}
+                </span>
                 {row.decisive ? <span className="standings__decisive">{decisiveLabel}</span> : null}
                 <span aria-label={`Latest split ${split}`} className="standings__split">
                   {split}
@@ -133,7 +158,17 @@ export function Standings({
                     style={{ width: `${(progress * 100).toFixed(1)}%` }}
                   />
                 </span>
-                <span className="standings__checkpoint">{checkpoint}</span>
+                <span className="standings__checkpoint">
+                  {change !== 0 && (
+                    <b
+                      aria-label={`${change > 0 ? "Up" : "Down"} ${Math.abs(change)} at checkpoint`}
+                    >
+                      {change > 0 ? "▲" : "▼"}
+                      {Math.abs(change)}{" "}
+                    </b>
+                  )}
+                  {checkpoint}
+                </span>
               </li>
             );
           })}

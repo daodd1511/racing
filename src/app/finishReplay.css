@@ -1,0 +1,60 @@
+.finish-replay {
+  position: fixed;
+  z-index: 11;
+  bottom: max(1.2rem, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(30rem, calc(100% - 2rem));
+  padding: 0.85rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  justify-content: space-between;
+  overflow: hidden;
+  background: var(--ink-900);
+  color: var(--cream);
+  border: 2px solid var(--ink-900);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 3px 0 var(--ink-900);
+}
+.finish-replay div {
+  min-width: 0;
+  display: grid;
+  gap: 0.16rem;
+}
+.finish-replay strong {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.finish-replay span {
+  color: var(--yellow);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+}
+.finish-replay button {
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  flex: none;
+  border: 0;
+  border-radius: 0.35rem;
+  background: var(--cream);
+  color: var(--ink-900);
+  padding: 0.65rem;
+}
+.finish-replay progress {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 0.3rem;
+  border: 0;
+  accent-color: var(--yellow);
+}
+
+@media (max-width: 900px) {
+  .race-replay .broadcast-race__course {
+    height: calc(100svh - var(--header-height));
+    aspect-ratio: auto;
+  }
+}

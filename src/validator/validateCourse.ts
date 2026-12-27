@@ -10,7 +10,7 @@ import { stepCourse } from "../course/stepCourse";
 import type { Course } from "../course/types";
 import type { ColliderSpec } from "../modules/types";
 import { KINEMATIC_FIXED_STEP_SECONDS } from "../modules/kinematics";
-import { DEFAULT_RACE_CONFIG } from "../race/config";
+import { raceTimeoutSeconds } from "../race/config";
 import { SCALE } from "../race/scale";
 import type { RaceOutcome, RaceRequest } from "../race/liveTypes";
 import type { Vector3 } from "../race/types";
@@ -197,7 +197,7 @@ export function runCourseRaceValidation(
     }),
   );
   const maximumSteps = Math.ceil(
-    DEFAULT_RACE_CONFIG.maximumSimulationSeconds / KINEMATIC_FIXED_STEP_SECONDS,
+    raceTimeoutSeconds(course.board.rows) / KINEMATIC_FIXED_STEP_SECONDS,
   );
   let finalPositions: readonly Vector3[] = [];
 

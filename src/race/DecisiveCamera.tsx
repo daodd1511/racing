@@ -1,3 +1,4 @@
+import { movingModules } from "../course/movingModules";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -55,6 +56,7 @@ export interface DecisiveCameraProps {
   readonly course: Course;
   readonly snapshot?: RaceSnapshot | null;
   readonly frameRef?: RaceFrameRef;
+  readonly favorite?: number | null;
   readonly mode?: CameraMode;
   readonly startingGridSize?: number;
 }
@@ -129,6 +131,7 @@ export function DecisiveCamera({
   course,
   snapshot: staticSnapshot = null,
   frameRef,
+  favorite = null,
   mode = "broadcast",
   startingGridSize = START_GRID_CAPACITY,
 }: DecisiveCameraProps) {
@@ -137,7 +140,7 @@ export function DecisiveCamera({
   const mechanisms = useMemo(
     () =>
       course.modules
-        .filter(({ moduleId }) => ["whirligig", "wrecking-bells", "undertow"].includes(moduleId))
+        .filter(({ moduleId }) => movingModules.some((m) => m.id === moduleId))
         .map(
           ({
             spec: {
@@ -170,6 +173,7 @@ export function DecisiveCamera({
   const snapshotRef = useRef<RaceSnapshot | null>(null);
   const courseRef = useRef(course);
   const sourceRef = useRef(frameRef);
+  const favoriteRef = useRef(favorite);
   const modeRef = useRef(mode);
   const startingGridSizeRef = useRef(startingGridSize);
   const initializedRef = useRef(false);
@@ -182,6 +186,7 @@ export function DecisiveCamera({
       sourceRef.current !== frameRef ||
       courseRef.current !== course ||
       modeRef.current !== mode ||
+      favoriteRef.current !== favorite ||
       startingGridSizeRef.current !== startingGridSize ||
       (snapshot !== null && snapshot.elapsedSeconds < snapshotElapsedSecondsRef.current) ||
       (snapshot === null && snapshotRef.current !== null)
@@ -189,6 +194,7 @@ export function DecisiveCamera({
       sourceRef.current = frameRef;
       courseRef.current = course;
       modeRef.current = mode;
+      favoriteRef.current = favorite;
       startingGridSizeRef.current = startingGridSize;
       const nextStartingTarget = startingGridCameraTarget(course, startingGridSize);
       targetRef.current.set(...nextStartingTarget.position);
@@ -208,7 +214,12 @@ export function DecisiveCamera({
 
     if (snapshotRef.current !== snapshot) {
       snapshotRef.current = snapshot;
-      const decisiveMarble = snapshot === null ? null : decisiveMarbleTarget(course, snapshot);
+      const decisiveMarble =
+        snapshot === null
+          ? null
+          : favorite === null
+            ? decisiveMarbleTarget(course, snapshot)
+            : marbleCameraTarget(course, snapshot, favorite);
       const snapshotDelta =
         snapshot === null
           ? 0
@@ -291,6 +302,26 @@ export function DecisiveCamera({
         lift = Math.max(lift, 1 - THREE.MathUtils.smootherstep(distance, 0, board.cellPitch * 9));
       }
     }
+    if (
+      snapshot &&
+      course.checkpoints.length > 2 &&
+      favorite === null &&
+      tracked !== null &&
+      snapshot.passedCheckpoints[tracked] >= course.checkpoints.length - 3
+    ) {
+      const neighbor =
+        snapshot.ranking[0] === tracked ? snapshot.ranking[1] : snapshot.ranking.at(-2);
+      const rival = neighbor === undefined ? undefined : snapshot.marbleTransforms[neighbor];
+      if (rival && !snapshot.finishOrder?.includes(rival.marbleIndex)) {
+        const gap = viewDirectionRef.current
+          .set(...rival.position)
+          .distanceTo(desiredTargetRef.current);
+        lift = Math.max(
+          lift,
+          1 - THREE.MathUtils.smootherstep(gap, board.cellPitch * 4, board.cellPitch * 10),
+        );
+      }
+    }
     const desiredPosition = desiredPositionRef.current.copy(targetRef.current);
     if (followingRef.current) {
       forwardRef.current
@@ -307,7 +338,10 @@ export function DecisiveCamera({
     desiredPosition.z += board.cellPitch * framing.outwardCells;
     desiredLookAtRef.current
       .copy(targetRef.current)
-      .addScaledVector(forward, board.cellPitch * (framing.lookAheadCells - 6.5 * lift));
+      .addScaledVector(
+        forward,
+        board.cellPitch * (framing.lookAheadCells - Math.min(6.5, framing.lookAheadCells) * lift),
+      );
     const desiredLookAt = desiredLookAtRef.current;
 
     // The nearest route segment changes during an orbit, even when the bowl stays in view.
@@ -317,7 +351,7 @@ export function DecisiveCamera({
         let distance = offset.length();
         if (distance >= BOWL_BLEND_RADIUS) continue;
         // Hold the bowl through a pending handoff if the previous target exits first.
-        if (frameRef && snapshot && offset.dot(bowl.heading) > 0) {
+        if (favorite === null && frameRef && snapshot && offset.dot(bowl.heading) > 0) {
           const decisive = snapshot.marbleTransforms[snapshot.decisiveMarbleIndex];
           if (decisive) {
             sampleMarble(frameRef, decisive, offset);

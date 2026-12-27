@@ -4,10 +4,10 @@ import { createMarbleStyles, marbleStripeBackground } from "./marbleStyles";
 import { marbleStripeTexture } from "./marbleSkin";
 
 describe("createMarbleStyles", () => {
-  it("assigns every marble a distinct two-color striped skin", () => {
+  it("assigns every marble a distinct two-color skin", () => {
     const styles = createMarbleStyles(15);
 
-    expect(styles.every((style) => style.pattern === "stripe")).toBe(true);
+    expect(new Set(styles.map((s) => s.pattern))).toEqual(new Set(["stripe", "band", "check"]));
     expect(new Set(styles.map((style) => style.color)).size).toBe(15);
     expect(styles.every((style) => marbleStripeBackground(style).includes(style.accentColor))).toBe(
       true,

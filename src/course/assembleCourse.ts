@@ -1,3 +1,4 @@
+import type { RowCount } from "../race/config";
 import { Quaternion as ThreeQuaternion, Vector3 as ThreeVector3 } from "three";
 
 import { withExpressLane } from "./expressLane";
@@ -13,7 +14,7 @@ import type { ParamValues } from "../modules/params";
 import type { Anchor, Cell, ColliderSpec, Role, Spec } from "../modules/types";
 import { SCALE } from "../race/scale";
 import type { Quaternion, Vector3 } from "../race/types";
-import { randomizedArc, selectRoleModules, type RoleSelection } from "./arc";
+import { COURSE_ROWS, randomizedArc, selectRoleModules, type RoleSelection } from "./arc";
 import { buildBoard, slotApproach } from "./board";
 import { buildCourseConnector } from "./connectors";
 import { COURSE_MODULES, courseParamValues } from "./courseModules";
@@ -35,6 +36,7 @@ import type {
 } from "./types";
 
 export interface CourseAssemblyOptions {
+  readonly rows?: RowCount;
   readonly source?: "legacy" | "authored";
   readonly settings?: ModuleSettings;
 }
@@ -73,7 +75,6 @@ function localSpecForSlot(
   selection: RoleSelection,
   options: CourseAssemblyOptions,
   mirrored: boolean,
-  expressLane: boolean,
 ): Omit<SlotDraft, "placement"> {
   if (slot.kind !== "module") {
     return {
@@ -100,7 +101,7 @@ function localSpecForSlot(
   const courseSpec =
     moduleId === "switchback-fork"
       ? withForkApproach(spec)
-      : expressLane
+      : moduleId === "spillway-bowl" && slot.row === (options.rows ?? COURSE_ROWS) - 1
         ? withExpressLane(spec)
         : spec;
   return {
@@ -399,14 +400,14 @@ export function assembleCourseFromRoleSelection(
       ? parseModuleSettings(options.settings ?? loadSavedModuleSettings())
       : undefined;
   const variants = createSeededRandom(deriveRaceSeed(seed, "course"));
-  const arc = randomizedArc(seed);
-  const lastBowl = arc.findLast(
-    (slot) => slot.kind === "module" && slot.fixedModuleId === "spillway-bowl",
-  );
+  const arc = randomizedArc(seed, options.rows);
   const drafts = arc.map((slot) =>
-    localSpecForSlot(slot, selection, { source, settings }, variants() < 0.5, slot === lastBowl),
+    localSpecForSlot(slot, selection, { source, settings, rows: options.rows }, variants() < 0.5),
   );
-  const board = buildBoard(drafts.map((draft) => draft.localSpec));
+  const board = buildBoard(
+    drafts.map((draft) => draft.localSpec),
+    arc,
+  );
   const slots = placeRows(drafts, board);
   const connectors = buildConnectors(slots, board);
   const elements = interleaveElements(slots, connectors);

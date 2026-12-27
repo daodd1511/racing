@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { assembleCourse } from "../course/assembleCourse";
-import { DEFAULT_RACE_CONFIG } from "./config";
+import { DEFAULT_RACE_CONFIG, ROW_COUNTS } from "./config";
 import type { RaceRequest } from "./liveTypes";
 import {
   advanceWatchdog,
@@ -156,4 +156,10 @@ describe("cached route projection", () => {
     expect(finished.ranking).toBe(finished.ranking);
     expect(finished.outcome?.kind).toBe("completed");
   });
+});
+
+it.each(ROW_COUNTS)("allows 100 seconds per row on a %i-row Course", (rows) => {
+  const state = createRaceProgress(request("last"), assembleCourse(17, { rows }));
+  expect(advanceWatchdog(state, rows * 100 - 0.01).outcome).toBeNull();
+  expect(advanceWatchdog(state, rows * 100).outcome?.kind).toBe("watchdog");
 });

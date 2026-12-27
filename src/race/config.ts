@@ -21,3 +21,11 @@ export const DEFAULT_RACE_CONFIG: RaceConfig = Object.freeze({
 export const DEFAULT_PICKER_SETTINGS: PickerSettingsV1 = Object.freeze({
   selectionMode: "first",
 });
+
+export const ROW_COUNTS = [1, 2, 3, 4, 5] as const;
+export type RowCount = (typeof ROW_COUNTS)[number];
+export const DEFAULT_ROWS: RowCount = 3;
+
+export function raceTimeoutSeconds(rows: number): number {
+  return (DEFAULT_RACE_CONFIG.maximumSimulationSeconds * rows) / DEFAULT_ROWS;
+}

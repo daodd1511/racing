@@ -1,3 +1,4 @@
+import { gambit, crossing, newton, whirlpool } from "../modules/raceObstacles";
 import { buildChannel, FLOOR_THICKNESS } from "../modules/geometry/channel";
 import { transformForAnchor, type ModuleAnchor } from "../modules/kinematics";
 import {
@@ -82,4 +83,8 @@ export const movingModules = [
   movingModule("whirligig", "Whirligig", "shuffle", whirligig),
   movingModule("wrecking-bells", "Wrecking Bells", "sort", wreckingBells),
   movingModule("undertow", "The Undertow", "scatter", undertow),
+  movingModule("gambit", "The Gambit", "sort", gambit),
+  movingModule("newton", "The Newton", "scatter", newton),
+  movingModule("whirlpool", "The Whirlpool", "shuffle", whirlpool),
+  movingModule("final-crossing", "The Final Crossing", "shuffle", crossing),
 ];

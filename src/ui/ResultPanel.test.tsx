@@ -35,8 +35,8 @@ describe("ResultPanel", () => {
     expect(screen.getByText(DEFAULT_RACE_CONFIG.resultLabel)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Blake" })).toBeTruthy();
     expect(
-      screen.getByLabelText("Selected marble: Blake, stripe pattern").getAttribute("style"),
-    ).toContain("repeating-linear-gradient");
+      screen.getByLabelText("Selected marble: Blake, band pattern").getAttribute("style"),
+    ).toContain("linear-gradient(0deg");
     expect(screen.getByText("91")).toBeTruthy();
     expect(screen.getByText("Last finisher")).toBeTruthy();
     expect(screen.getByText("01:04.20")).toBeTruthy();
@@ -75,6 +75,44 @@ describe("ResultPanel", () => {
     expect(rows).toHaveLength(15);
     expect(rows[14]?.getAttribute("aria-current")).toBe("true");
     expect(rows[14]?.textContent).toContain("Racer 15");
+  });
+
+  it("copies the assignment and replays the cutoff with unfinished marbles identified", async () => {
+    const user = userEvent.setup();
+    const copy = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+    const onReplay = vi.fn();
+    render(
+      <ResultPanel
+        finalRanking={[1, 0]}
+        onNewRace={vi.fn()}
+        onReplay={onReplay}
+        highlight="Blake gained one place."
+        request={{
+          seed: 91,
+          roster: ["Avery", "Blake"],
+          selectionMode: "first",
+          task: "Take notes",
+        }}
+        selectedMarbleIndex={1}
+        snapshot={{
+          elapsedSeconds: 2,
+          marbleTransforms: [],
+          ranking: [1, 0],
+          decisiveMarbleIndex: 1,
+          passedCheckpoints: [1, 1],
+          splitTimes: [[null], [2]],
+          finishOrder: [1],
+        }}
+      />,
+    );
+    expect(screen.getByText("Take notes")).toBeTruthy();
+    expect(screen.getByText("Blake gained one place.")).toBeTruthy();
+    expect(screen.getByLabelText("Positions at cutoff").textContent).toContain("AveryIn progress");
+    await user.click(screen.getByRole("button", { name: "Copy assignment" }));
+    expect(copy).toHaveBeenCalledWith("Blake — Take notes");
+    await user.click(screen.getByRole("button", { name: "Replay finish" }));
+    expect(onReplay).toHaveBeenCalledOnce();
+    copy.mockRestore();
   });
 
   it("starts a new race only from the explicit action", async () => {

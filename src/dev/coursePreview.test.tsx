@@ -116,10 +116,10 @@ it("restarts every shared Module only on apply and keeps the active race identit
   await waitFor(() => expect(restart.hasAttribute("disabled")).toBe(false));
   const initial = live.current!.course;
   fireEvent.change(screen.getByRole("combobox", { name: "Module" }), {
-    target: { value: "whoops" },
+    target: { value: "chute" },
   });
   fireEvent.change(screen.getByRole("slider", { name: "Length (m)" }), {
-    target: { value: "2.8" },
+    target: { value: "1.45" },
   });
   fireEvent.change(screen.getByRole("spinbutton", { name: "Seed" }), { target: { value: "42" } });
   fireEvent.change(screen.getByRole("combobox", { name: "Selection mode" }), {
@@ -133,8 +133,8 @@ it("restarts every shared Module only on apply and keeps the active race identit
   expect(live.current!.request.roster).toEqual(FIXED_ROSTER);
   expect(
     applied.modules
-      .filter((module) => module.moduleId === "whoops")
-      .every((module) => module.params.length === 2.8),
+      .filter((module) => module.moduleId === "chute")
+      .every((module) => module.params.length === 1.45),
   ).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
   await waitFor(() =>
@@ -148,8 +148,8 @@ it("restarts every shared Module only on apply and keeps the active race identit
   const baseline = live.current!.course;
   expect(
     baseline.modules
-      .filter((module) => module.moduleId === "whoops")
-      .every((module) => module.params.length === 2.8),
+      .filter((module) => module.moduleId === "chute")
+      .every((module) => module.params.length === 1.45),
   ).toBe(true);
   const selector = screen.getByRole("combobox", { name: "Module" });
   expect(selector.querySelector('option[value="pin-field"]')).toBeNull();
@@ -158,6 +158,6 @@ it("restarts every shared Module only on apply and keeps the active race identit
   length.setAttribute("max", "10");
   fireEvent.change(length, { target: { value: "9" } });
   fireEvent.click(restart);
-  expect(screen.getByRole("alert").textContent).toContain("whoops.length");
+  expect(screen.getByRole("alert").textContent).toContain("chute.length");
   expect(live.current!.course).toBe(baseline);
 });

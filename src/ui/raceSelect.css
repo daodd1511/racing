@@ -1,0 +1,80 @@
+.race-select:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 4px;
+}
+
+select.race-select:hover {
+  border-color: var(--blue);
+}
+
+@supports (appearance: base-select) {
+  .race-select,
+  .race-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .race-select {
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.6rem;
+  }
+
+  .race-select::picker-icon {
+    margin-left: auto;
+    color: var(--ink-800);
+  }
+
+  .race-select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  .race-select::picker(select) {
+    max-height: min(24rem, 50dvh);
+    max-width: calc(100vw - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-block: 0.45rem;
+    padding: 0.3rem;
+    border: var(--edge) solid var(--ink-800);
+    border-radius: var(--radius-sm);
+    background: var(--cream);
+    box-shadow: var(--shadow-sm);
+    color: var(--ink-800);
+    font: inherit;
+  }
+
+  .race-select option {
+    overflow-wrap: anywhere;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.45rem;
+    border-radius: 0.32rem;
+    cursor: pointer;
+  }
+
+  .race-select option::checkmark {
+    order: 1;
+    margin-left: auto;
+  }
+
+  .race-select option:checked {
+    background: var(--yellow);
+  }
+
+  .race-select option:is(:hover, :focus-visible) {
+    color: var(--paper);
+    background: var(--blue);
+  }
+
+  .race-select::before,
+  .race-select option::before {
+    content: "";
+    flex: none;
+    width: 1.15rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid var(--ink-800);
+    background: radial-gradient(circle at 30% 25%, white 0 10%, transparent 12%), var(--swatch);
+  }
+}

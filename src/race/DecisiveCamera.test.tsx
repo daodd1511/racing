@@ -296,3 +296,18 @@ it.each(["close-up", "broadcast"] as const)(
     }
   },
 );
+
+it("switches targets and resumes automatic tracking on the same frame", () => {
+  const camera = new THREE.PerspectiveCamera();
+  cameraRuntime.camera = camera;
+  const snapshot = handoffSnapshot(1, 0);
+  const { rerender } = render(<DecisiveCamera course={EASTBOUND_COURSE} snapshot={snapshot} />);
+  settleCamera();
+  const start = camera.position.clone();
+  rerender(<DecisiveCamera course={EASTBOUND_COURSE} snapshot={snapshot} favorite={1} />);
+  settleCamera();
+  expect(camera.position.x - start.x).toBeCloseTo(1.5, 3);
+  rerender(<DecisiveCamera course={EASTBOUND_COURSE} snapshot={snapshot} favorite={null} />);
+  settleCamera();
+  expect(camera.position.distanceTo(start)).toBeLessThan(0.001);
+});

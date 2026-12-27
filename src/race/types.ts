@@ -1,3 +1,4 @@
+import type { RowCount } from "./config";
 export type SelectionMode = "first" | "last";
 
 export type CameraMode = "broadcast" | "close-up";
@@ -7,6 +8,7 @@ export type Vector3 = readonly [x: number, y: number, z: number];
 export type Quaternion = readonly [x: number, y: number, z: number, w: number];
 
 export interface CommittedRaceRecord {
+  readonly rows?: RowCount;
   readonly seed: number;
   readonly committedAtEpochMs: number;
   readonly roster: readonly string[];

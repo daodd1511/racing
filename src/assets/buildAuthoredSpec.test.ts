@@ -1,3 +1,4 @@
+import { movingModules } from "../course/movingModules";
 import { Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { ALL_MODULES } from "../modules/registry";
@@ -102,7 +103,7 @@ describe("authored baseline Specs", () => {
     );
     const procedural = /:(fork-approach-|approach-guide-|express-lane-collar$)/;
     for (const [index, { moduleId, spec }] of authored.modules.entries()) {
-      if (["undertow", "whirligig", "wrecking-bells"].includes(moduleId)) {
+      if (movingModules.some((module) => module.id === moduleId)) {
         near(spec.visuals, original.modules[index].spec.visuals);
       } else {
         expect(spec.visuals.every((v) => v.authored || procedural.test(v.id))).toBe(true);

@@ -1,0 +1,41 @@
+.result-panel__selection:has(.result-panel__task) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.result-panel__task,
+.result-panel__highlight {
+  margin: 0.65rem 0 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.result-panel__task {
+  background: var(--yellow);
+  color: var(--ink-900);
+  padding: 0.25rem 0.65rem;
+  font-size: var(--text-lg);
+  font-weight: 500;
+}
+
+.result-panel__actions {
+  display: flex;
+  gap: 0.55rem;
+  margin-top: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.result-panel__actions button {
+  flex: 1 1 auto;
+  min-height: 2.65rem;
+  background: var(--sand);
+  color: var(--ink-800);
+  border: var(--edge-thin) solid var(--ink-800);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.result-panel__actions button:hover {
+  background: var(--yellow);
+}

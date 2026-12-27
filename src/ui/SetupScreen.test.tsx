@@ -54,8 +54,10 @@ describe("SetupScreen", () => {
     const { props } = renderSetup({ roster: ["Avery"], selectionMode: "last" });
     expect(screen.queryByLabelText("Task (optional)")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.getByRole("radio", { name: "3", checked: true })).toBeTruthy();
-    await user.click(screen.getByRole("radio", { name: "5" }));
+    expect(screen.getByRole("radiogroup", { name: "Race length" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "1 row" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "3 rows", checked: true })).toBeTruthy();
+    await user.click(screen.getByRole("radio", { name: "5 rows" }));
     await user.selectOptions(screen.getByRole("combobox", { name: "Theme" }), "sky");
     expect(screen.getByRole("radio", { name: "Last finisher", checked: true })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Release the marbles" }));

@@ -292,7 +292,7 @@ describe("App", () => {
       />,
     );
 
-    await user.click(screen.getByRole("radio", { name: "5" }));
+    await user.click(screen.getByRole("radio", { name: "5 rows" }));
     await user.click(screen.getByRole("button", { name: "Release the marbles" }));
     await user.click(screen.getByRole("button", { name: "Emit race snapshot" }));
     await user.click(screen.getByRole("button", { name: "Emit watchdog" }));

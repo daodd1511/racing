@@ -264,12 +264,13 @@ export function SetupScreen({
               </fieldset>
               <div className="setup-screen__course">
                 <div className="row-choice" role="radiogroup" aria-labelledby="row-label">
-                  <span id="row-label">Rows</span>
+                  <span id="row-label">Race length</span>
                   {ROW_COUNTS.map((count) => (
                     <label key={count}>
                       <input
                         type="radio"
                         name="rows"
+                        aria-label={count === 1 ? "1 row" : `${count} rows`}
                         value={count}
                         checked={rows === count}
                         onChange={() => setRows(count)}

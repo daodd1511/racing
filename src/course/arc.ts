@@ -1,3 +1,4 @@
+import { raceRides } from "./movingModules";
 import { DEFAULT_ROWS, ROW_COUNTS, type RowCount } from "../race/config";
 import type { Role } from "../modules/types";
 import { createSeededRandom, deriveRaceSeed } from "../race/random";
@@ -23,6 +24,7 @@ export const COURSE_OBSTACLES: readonly string[] = Object.freeze([
   "chute",
   "switchback-fork",
   BOWL_ID,
+  ...raceRides.map(([id]) => id),
 ]);
 
 function shuffle<T>(items: T[], random: () => number): T[] {
@@ -35,24 +37,28 @@ function shuffle<T>(items: T[], random: () => number): T[] {
 
 function randomizedRow(row: number, rows: RowCount, random: () => number): string[] {
   if (row === 0) {
-    const [early, late] = shuffle(["wrecking-bells", "undertow"], random);
+    const [early, late] = shuffle(["avalanche", "earthquake"], random);
     return ["whirligig", "gambit", early, "switchback-fork", BOWL_ID, late, "chute"];
   }
-  if (row < rows - 1 && row === 2) {
-    const [early, late] = shuffle(["whirligig", "undertow"], random);
-    return ["gambit", BOWL_ID, early, "switchback-fork", late, BOWL_ID, "chute"];
+  if (row === rows - 1) {
+    const [early, late] = shuffle(["black-ice", "tornado"], random);
+    return [
+      early,
+      BOWL_ID,
+      rows === 2 ? "ferryman" : "trapdoor",
+      late,
+      BOWL_ID,
+      "wrecking-bells",
+      "final-crossing",
+    ];
   }
-  if (row < rows - 1 && row === 3) {
-    const [early, late] = shuffle(["newton", "wrecking-bells"], random);
-    return ["whirlpool", early, BOWL_ID, "switchback-fork", late, BOWL_ID, "undertow"];
+  if (row === 1) {
+    const [early, late] = shuffle(["escapement", "undertow"], random);
+    return [BOWL_ID, "newton", early, "ferryman", "whirlpool", BOWL_ID, late];
   }
-  if (row < rows - 1) {
-    const [early, late] = shuffle(["wrecking-bells", "undertow"], random);
-    return [BOWL_ID, "newton", early, "switchback-fork", "whirlpool", BOWL_ID, late];
-  }
-  const [early, late] = shuffle(["whirligig", "undertow"], random);
-  const breaks = shuffle([BOWL_ID, BOWL_ID, "switchback-fork"], random);
-  return [breaks[0], early, breaks[1], late, breaks[2], "wrecking-bells", "final-crossing"];
+  if (row === 2)
+    return ["gambit", BOWL_ID, "earthquake", "switchback-fork", "black-ice", BOWL_ID, "chute"];
+  return ["avalanche", "whirligig", BOWL_ID, "tornado", "newton", BOWL_ID, "undertow"];
 }
 
 export function randomizedArc(seed: number, rows: RowCount = DEFAULT_ROWS): readonly ArcSlot[] {
@@ -66,7 +72,7 @@ export function randomizedArc(seed: number, rows: RowCount = DEFAULT_ROWS): read
         ? [
             "whirligig",
             "gambit",
-            random() < 0.5 ? "newton" : "undertow",
+            shuffle(["earthquake", "avalanche", "tornado", "black-ice"], random)[0],
             BOWL_ID,
             "wrecking-bells",
             "final-crossing",

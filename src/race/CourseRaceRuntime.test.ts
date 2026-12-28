@@ -174,7 +174,7 @@ it("allows a marble to hop along the inside of a rail", () => {
 
 it.each([
   { section: "start ramp", seed: 9, marble: 10, checkpoint: 0, rollback: 0.5, seconds: 15 },
-  { section: "Spillway bowl chute", seed: 7, marble: 4, checkpoint: 17, rollback: 1, seconds: 120 },
+  { section: "Spillway bowl chute", seed: 7, marble: 4, checkpoint: 16, rollback: 1, seconds: 120 },
 ])(
   "lets a rebound roll back up the $section without a reset or second split",
   ({ seed, marble, checkpoint, rollback, seconds }) => {
@@ -199,8 +199,8 @@ it.each([
         const snapshot = step.snapshot;
         const passed = snapshot.passedCheckpoints[marble];
         if (passed < checkpoint) continue;
-        if (split === null && checkpoint > 0) {
-          // Reproduce a strong rebound independently of the blade phase at arrival.
+        if (split === null) {
+          // Keep the rebound independent of obstacle timing and pack collisions.
           const [x, y, z] = exit.tangent;
           body.setLinvel({ x: -2.25 * x, y: -2.25 * y, z: -2.25 * z }, true);
           body.setAngvel({ x: 0, y: 0, z: 0 }, true);

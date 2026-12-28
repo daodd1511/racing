@@ -46,7 +46,9 @@ Run `pnpm dev`, then use these entry pages:
 - `/showcase.html` — Module tuning Showcase.
 - `/course.html` — fixed 15-marble Course review harness.
 
-Open the obstacle lab directly at `/showcase.html?lab`. The Drawbridge stays in the lab.
+Open the obstacle lab at `/showcase.html?lab` to compare eight new trials in **Solo**, **Staggered**, or **Packed start** mode.
+**Mid-race** uses staggered arrivals. **Shuffle** changes the seed. **Replay** keeps the same arrivals.
+Use **Pause**, **Replay**, or **Slow motion** to inspect a pass. Select **Compare race obstacles** to revisit seven existing obstacles.
 
 ## Design references
 

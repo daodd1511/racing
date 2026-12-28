@@ -10,18 +10,20 @@ All 225 marbles finished without recovery or watchdog intervention.
 
 | Rows | Median first finish | Median last finish |
 | ---: | ------------------: | -----------------: |
-|    1 |             18.25 s |            35.93 s |
-|    2 |             52.27 s |            76.63 s |
-|    3 |            106.50 s |           137.25 s |
-|    4 |            145.68 s |           180.20 s |
-|    5 |            192.00 s |           233.03 s |
+|    1 |             17.57 s |            33.92 s |
+|    2 |             60.20 s |            85.42 s |
+|    3 |            105.08 s |           136.97 s |
+|    4 |            139.53 s |           177.97 s |
+|    5 |            198.13 s |           225.03 s |
 
 Times use simulation seconds. The watchdog allows 100 seconds per row.
 The grid shuffles names. Three seeds per length cannot establish equal selection probabilities.
 
-The five prototypes passed 240 lab trials across 12 seeds and packs of 1, 2, 6, and 12 marbles.
+The three-row course includes Avalanche and Earthquake in the opening row.
+Escapement and Ferryman regroup the field in the middle.
+Trapdoor, Tornado, and Black Ice precede Wrecking Bells and Final Crossing in the last row.
+Catapult remains in the lab.
 The Gambit, The Newton, The Whirlpool, and The Final Crossing appear on the three-row course.
-The Drawbridge stays in the lab. The wave obstacle is out of the race.
 Only final-row Spillway bowls have an Express Lane. The single-row course also qualifies.
 
 Browser checks cover desktop and phone layouts. Physical phone frame times remain unverified.
@@ -63,20 +65,34 @@ The other themes are **Neon Rush**, **Toybox**, **Sky Circuit**, and **Midnight 
 
 **Success check** — Viewers can follow the marbles through the busiest section without background motion, effects, or camera transitions obscuring them.
 
-## 5. Prototype new Obstacle Modules
+## 5. Explore eight obstacle concepts
 
-Try the first two in the Showcase first. They give viewers a clear choice of routes to watch and a chance for a late pass.
+All eight prototypes are playable in the obstacle lab at `/showcase.html?lab`. The main race includes 17 obstacle types.
+Each prototype passed 12 seeded starts at each pack size of 1, 2, 6, 12, and 15 marbles in isolation.
+Shortlist Crosswind and Treadmill for later rows. Try Static Cling immediately after a merge, where several marbles can interact.
+Reserve Breakaway, Snapback, Convoy, Popcorn, and Honeycomb for the opening pack.
 
-| Priority | Concept            | What to watch for                                                                                                   |
-| -------- | ------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| 1        | The Gambit         | A narrow shortcut competes with a longer, more forgiving route.                                                     |
-| 2        | The Final Crossing | Two winding lanes cross and merge before the finish.                                                                |
-| 3        | The Drawbridge     | Tilting bridges alternate which route opens.                                                                        |
-| 4        | The Newton         | Suspended balls transfer an impact from one lane to another.                                                        |
-| 5        | The Whirlpool      | A rotating surface offers multiple exits. Compare it with the Spillway bowl before adding another circular section. |
+The lab simulates a lone leader, small groups, and gaps with varied entry positions, speeds, and angles.
+Across 24 simulated starts, Crosswind and Treadmill each changed the winner six times compared with an empty track.
+Static Cling changed the order 18 times and kept the same winner in all 24 runs.
+Verify these results with real course arrivals before integration.
 
-**Success check** — Compare each prototype with the current Course across seeds, Roster sizes, and both Selection Modes.
-Check starting-position bias, stalls, recoveries, camera visibility, and frame times before including it in live races.
+The gain indicator compares a marble’s finish position with the number of marbles that entered ahead of it.
+Marbles that enter on the same physics step share a rank.
+
+| Trial | Concept      | Race impact                                                                                 |
+| ----- | ------------ | ------------------------------------------------------------------------------------------- |
+| 1     | Breakaway    | Leaders spend momentum breaking two brick walls. Followers can use the openings.            |
+| 2     | Snapback     | The pack stretches a cord. When it snaps, marbles that kept their speed can pass.           |
+| 3     | Convoy       | Marbles push two independent drums. A group can move its drum faster than a lone leader.    |
+| 4     | Popcorn      | A vent pops the first marble into the air. A follower can pass underneath.                  |
+| 5     | Crosswind    | Opposing gusts push marbles onto rough shoulders. The middle offers better traction.        |
+| 6     | Treadmill    | Adjacent belts carry marbles in opposite directions. The fast lanes switch at the midpoint. |
+| 7     | Static Cling | Magnetic attraction bunches nearby marbles together. Repulsion splits the group.            |
+| 8     | Honeycomb    | Each sticky cell slows one marble. The next marble can cross freely.                        |
+
+Compare 15-marble runs across seeds and check for stalls, recoveries, starting-position bias, camera visibility, and frame times.
+Check that a single marble can clear each mechanism without help from another marble.
 
 ## Scope
 

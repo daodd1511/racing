@@ -28,14 +28,23 @@ describe("ARC", () => {
         expect(count("whoops")).toBe(0);
         expect(count("staircase")).toBe(0);
         expect(count("pin-field")).toBe(0);
-        expect(count("whirligig")).toBe(row === 1 ? 0 : 1);
-        for (const id of ["undertow", "wrecking-bells"]) expect(count(id)).toBe(1);
-        if (row === 0) expect(ids.slice(0, 2)).toEqual(["whirligig", "gambit"]);
-        if (row === 1) expect(ids).toEqual(expect.arrayContaining(["whirlpool", "newton"]));
-        if (row === COURSE_ROWS - 1)
-          expect(ids.slice(-2)).toEqual(["wrecking-bells", "final-crossing"]);
         expect(count("spillway-bowl")).toBe(BOWLS_PER_ROW[row]);
-        expect(count("switchback-fork")).toBe(1);
+        const distinct = ids.filter((id) => id !== "spillway-bowl");
+        expect(new Set(distinct).size).toBe(distinct.length);
+        if (row === 0) {
+          expect(ids.slice(0, 2)).toEqual(["whirligig", "gambit"]);
+          expect(ids).toEqual(
+            expect.arrayContaining(["avalanche", "earthquake", "switchback-fork", "chute"]),
+          );
+        }
+        if (row === 1)
+          expect(ids).toEqual(
+            expect.arrayContaining(["newton", "escapement", "ferryman", "whirlpool", "undertow"]),
+          );
+        if (row === COURSE_ROWS - 1) {
+          expect(ids).toEqual(expect.arrayContaining(["black-ice", "tornado", "trapdoor"]));
+          expect(ids.slice(-2)).toEqual(["wrecking-bells", "final-crossing"]);
+        }
         expect(slots.every((slot) => slot.direction === (row % 2 === 0 ? "right" : "left"))).toBe(
           true,
         );
@@ -62,8 +71,8 @@ it("never places the Spillway bowl directly before Finish", () => {
 describe("Role selections", () => {
   it("enumerates the active Module combinations with a single acceleration section", () => {
     const selections = enumerateRoleSelections();
-    expect(selections).toHaveLength(20);
-    expect(new Set(selections.map((selection) => JSON.stringify(selection))).size).toBe(20);
+    expect(selections).toHaveLength(128);
+    expect(new Set(selections.map((selection) => JSON.stringify(selection))).size).toBe(128);
 
     expect(ARC.filter((slot) => slot.kind === "module" && slot.role === "accel")).toHaveLength(1);
   });

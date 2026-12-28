@@ -207,6 +207,7 @@ export function runCourseRaceValidation(
         const elapsedSeconds =
           (step - 1 + substep / COURSE_SOLVER_SUBSTEPS) * KINEMATIC_FIXED_STEP_SECONDS;
         applyStep(stepCourse(course, elapsedSeconds), built.kinematicBodies);
+        built.stepRides(elapsedSeconds);
         built.world.step(built.eventQueue);
         progress = processSensorEvents(
           built,

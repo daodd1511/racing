@@ -112,6 +112,13 @@ it("keeps tuned Course defaults and inventory in the catalog", () => {
     "newton",
     "whirlpool",
     "final-crossing",
+    "escapement",
+    "avalanche",
+    "trapdoor",
+    "tornado",
+    "earthquake",
+    "ferryman",
+    "black-ice",
   ]);
   const defaults = (id: string) =>
     courseParamValues(ALL_MODULES.find((module) => module.id === id)!);
@@ -129,10 +136,9 @@ it("keeps tuned Course defaults and inventory in the catalog", () => {
     expect(ids.filter((item) => item === id)).toHaveLength(1);
   expect(ids.filter((id) => id === "whoops")).toHaveLength(0);
   for (const id of ["staircase", "pin-field"]) expect(ids).not.toContain(id);
-  expect(ids.filter((id) => id === "whirligig")).toHaveLength(2);
-  for (const id of ["wrecking-bells", "undertow"])
-    expect(ids.filter((item) => item === id)).toHaveLength(3);
-  expect(ids.filter((id) => id === "switchback-fork")).toHaveLength(3);
+  for (const { id } of COURSE_MODULES)
+    if (id !== "spillway-bowl") expect(ids.filter((item) => item === id)).toHaveLength(1);
+  expect(ids).not.toContain("catapult");
   expect(ids.filter((id) => id === "spillway-bowl")).toHaveLength(5);
 });
 
@@ -191,7 +197,19 @@ it("keeps every moving obstacle aligned with its placed collider in both directi
   const initial = new Map(stepCourse(course, 0).map((t) => [t.id, t]));
   const later = new Map(stepCourse(course, 0.37).map((t) => [t.id, t]));
   for (const { moduleId, spec } of course.modules) {
-    if (!["undertow", "wrecking-bells", "whirligig", "whirlpool"].includes(moduleId)) continue;
+    if (
+      ![
+        "undertow",
+        "wrecking-bells",
+        "whirligig",
+        "whirlpool",
+        "escapement",
+        "earthquake",
+        "trapdoor",
+        "avalanche",
+      ].includes(moduleId)
+    )
+      continue;
     const moving = spec.colliders.filter((c) => c.kinematic);
     expect(moving.length).toBeGreaterThan(0);
     for (const part of moving) {

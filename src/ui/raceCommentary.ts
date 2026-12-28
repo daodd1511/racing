@@ -4,6 +4,13 @@ import type { RaceRequest, RaceSnapshot } from "../race/liveTypes";
 const introductions: Readonly<Record<string, string>> = {
   "wrecking-bells": "Wrecking Bells · Watch the swing",
   "spillway-bowl": "Spillway bowl · Race to the drain",
+  avalanche: "Avalanche · Watch the rocks",
+  "black-ice": "Black Ice · Hold the drift",
+  earthquake: "Earthquake · The track tilts",
+  escapement: "Escapement · Time the gears",
+  ferryman: "Ferryman · Catch the shuttle",
+  tornado: "Tornado · Watch the eye",
+  trapdoor: "Trapdoor · The floor drops",
   gambit: "The Gambit · Two routes ahead",
   "final-crossing": "The Final Crossing · Lanes converge",
   whirlpool: "The Whirlpool · Watch the exits",

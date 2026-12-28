@@ -282,6 +282,7 @@ export class CourseRaceRuntime {
     }
 
     applyStep(stepCourse(this.#course, elapsedSeconds), this.#built.kinematicBodies);
+    this.#built.stepRides(elapsedSeconds);
     this.#built.world.step(this.#built.eventQueue);
     const observations = this.#recoverOffTrackMarbles();
     const recoveredMarbleIndices = new Set<number>();

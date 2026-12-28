@@ -1,3 +1,5 @@
+import { activeRides } from "../rideMotion";
+import { RideVisuals } from "../../modules/render/RideVisuals";
 import { Pendulum } from "../../modules/render/Pendulum";
 import { cradleFrames } from "../../modules/raceObstacles";
 import { useFrame } from "@react-three/fiber";
@@ -218,10 +220,16 @@ export function CourseScene({
       return current;
     };
   }, [course, frameRef, transforms]);
+  const rides = useMemo(() => activeRides(course), [course]);
   const { fixed, moving, rims } = useMemo(() => splitVisuals(course), [course]);
 
   return (
     <group name="course-scene">
+      {rides.map(({ name, slotIndex, anchor }) => (
+        <group key={slotIndex} position={anchor.position} quaternion={anchor.rotation}>
+          <RideVisuals ride={name} time={() => (frameRef ? presentationTime(frameRef) : time)} />
+        </group>
+      ))}
       <StaticCourse course={course} specs={fixed} />
       <RaceEffects
         course={course}

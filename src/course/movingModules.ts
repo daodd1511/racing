@@ -1,3 +1,4 @@
+import { floor, rig, type Ride } from "../modules/rides";
 import { gambit, crossing, newton, whirlpool } from "../modules/raceObstacles";
 import { buildChannel, FLOOR_THICKNESS } from "../modules/geometry/channel";
 import { transformForAnchor, type ModuleAnchor } from "../modules/kinematics";
@@ -25,6 +26,7 @@ function movingModule(
   name: string,
   role: Role,
   assemble: (deck: ReturnType<typeof mechanism>, width: number) => void,
+  customFloor = false,
 ): RegisteredModule {
   const deck = mechanism();
   assemble(deck, SCALE.channelWidth);
@@ -53,19 +55,38 @@ function movingModule(
         return { ...part, ...transformForAnchor(part, anchor) };
       }
       return {
-        colliders: [...colliders, ...deck.colliders.map(place)],
-        visuals: [...visuals, ...deck.visuals.map(place)],
+        colliders: [
+          ...colliders.filter((c) => !customFloor || c.id !== "floor"),
+          ...deck.colliders.map(place),
+        ],
+        visuals: [
+          ...visuals.filter((c) => !customFloor || c.id !== "floor"),
+          ...deck.visuals.map(place),
+        ],
         footprint: { cells: [], entry, exit, route, bounds },
+        ...(id === "trapdoor"
+          ? {
+              recoveryBoxes: [
+                {
+                  position: transformForAnchor(
+                    { id: "recess", position: [0, -0.0295, 0.94] },
+                    anchor,
+                  ).position!,
+                  rotation: colliders[0].rotation,
+                  halfExtents: [SCALE.channelWidth / 2, 0.0295, 0.43] as const,
+                },
+              ],
+            }
+          : {}),
       };
     },
     step(spec, seconds) {
       let frame = frames.get(spec);
       if (!frame) {
-        const floor = spec.colliders.find((c) => c.id === "floor" || c.id.endsWith(":floor"));
-        if (!floor) throw new Error("Moving Module requires a channel floor");
+        const rail = leftRail(spec);
         frame = {
-          anchor: deckFrame(spec.footprint.entry, floor),
-          prefix: floor.id.slice(0, -"floor".length),
+          anchor: deckFrame(spec.footprint.entry, rail),
+          prefix: rail.id.slice(0, -"rail-left".length),
         };
         frames.set(spec, frame);
       }
@@ -79,6 +100,25 @@ function movingModule(
   };
 }
 
+function leftRail(spec: Spec) {
+  const rail = spec.colliders.find((c) => c.id === "rail-left" || c.id.endsWith(":rail-left"));
+  if (!rail) throw new Error("Moving Module requires channel rails");
+  return rail;
+}
+export function rideAnchor(spec: Spec) {
+  return deckFrame(spec.footprint.entry, leftRail(spec));
+}
+
+export const raceRides = [
+  ["escapement", "Escapement", "sort"],
+  ["avalanche", "Avalanche", "scatter"],
+  ["trapdoor", "Trapdoor", "shuffle"],
+  ["tornado", "Tornado", "shuffle"],
+  ["earthquake", "Earthquake", "scatter"],
+  ["ferryman", "Ferryman", "sort"],
+  ["black-ice", "Black Ice", "shuffle"],
+] as const satisfies readonly [string, Exclude<Ride, "Catapult">, Role][];
+
 export const movingModules = [
   movingModule("whirligig", "Whirligig", "shuffle", whirligig),
   movingModule("wrecking-bells", "Wrecking Bells", "sort", wreckingBells),
@@ -87,4 +127,17 @@ export const movingModules = [
   movingModule("newton", "The Newton", "scatter", newton),
   movingModule("whirlpool", "The Whirlpool", "shuffle", whirlpool),
   movingModule("final-crossing", "The Final Crossing", "shuffle", crossing),
+  ...raceRides.map(([id, name, role]) => {
+    const customFloor = name === "Ferryman" || name === "Trapdoor";
+    return movingModule(
+      id,
+      name,
+      role,
+      (deck) => {
+        if (customFloor) floor(deck, name, SCALE.channelWidth);
+        rig(deck, name);
+      },
+      customFloor,
+    );
+  }),
 ];

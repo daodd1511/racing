@@ -2,6 +2,7 @@ import RAPIER from "@dimforge/rapier3d-compat";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { RAIL_HEIGHT } from "../modules/geometry/channel";
+import { stepCourse } from "../course/stepCourse";
 import { assembleCourse } from "../course/assembleCourse";
 import { assignStartPositions } from "../race/startAssignment";
 import { buildCourseWorld } from "./buildCourseWorld";
@@ -48,6 +49,32 @@ describe("buildCourseWorld", () => {
 
     built.eventQueue.free();
     built.world.free();
+  });
+
+  it("resumes a distant obstacle at the current phase without a velocity spike", () => {
+    const course = assembleCourse(7);
+    const built = buildCourseWorld(course, assignStartPositions(7, 1));
+    try {
+      const { spec } = course.modules.find((m) => m.moduleId === "avalanche")!;
+      const { id } = spec.colliders.find((c) => c.kinematic)!;
+      const rock = built.kinematicBodies.get(id)!;
+      built.stepMotion(1 / 60);
+      built.world.step();
+      expect(rock.isEnabled()).toBe(false);
+      const [x, y, z] = spec.footprint.entry.position;
+      built.marbleBodies.get(0)!.setTranslation({ x, y, z }, true);
+      built.stepMotion(21);
+      expect(rock.isEnabled()).toBe(true);
+      for (const time of [21 - 1 / 60, 21]) {
+        if (time === 21) built.world.step();
+        const expected = stepCourse(course, time).find((p) => p.id === id)!.position!;
+        const actual = rock.translation();
+        [actual.x, actual.y, actual.z].forEach((n, i) => expect(n).toBeCloseTo(expected[i], 5));
+      }
+    } finally {
+      built.eventQueue.free();
+      built.world.free();
+    }
   });
 
   it("rejects missing and out-of-order assignments", () => {

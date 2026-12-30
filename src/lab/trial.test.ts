@@ -1,3 +1,4 @@
+import { SCALE } from "../race/scale";
 import { experiments } from "./experiments";
 import { createSeededRandom, shuffleStartSlots } from "../race/random";
 import { roadmap } from "./roadmap";
@@ -207,4 +208,33 @@ it.each(solo)(
     expect(changed).toBeGreaterThanOrEqual(18);
   },
   15000,
+);
+
+it.each(["Avalanche", "Black Ice", "Trapdoor", "Escapement"])(
+  "draws fast marbles off either rail in %s",
+  (name) => {
+    const prototype = prototypes.find((p) => p.name === name)!.build();
+    for (const x of [-0.23, 0.23]) {
+      const run = createTrial(prototype, 1, true);
+      try {
+        const body = run.marbles[0];
+        body.setTranslation({ x, y: SCALE.marbleRadius, z: 0.05 }, true);
+        body.setLinvel({ x: 0, y: 0, z: 2.6 }, true);
+        body.setAngvel({ x: 2.6 / SCALE.marbleRadius, y: 0, z: 0 }, true);
+        let inside = false;
+        let ticks = 0;
+        while (ticks < 420 && !run.order.length) {
+          run.advance();
+          ticks++;
+          const p = body.translation();
+          if (p.z < 0.75 && Math.abs(p.x) < 0.17) inside = true;
+        }
+        expect(inside).toBe(true);
+        expect(ticks).toBeGreaterThan(48);
+        expect(run.order).toEqual([0]);
+      } finally {
+        run.world.free();
+      }
+    }
+  },
 );

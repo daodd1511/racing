@@ -1,4 +1,4 @@
-import { rideMotion } from "../course/rideMotion";
+import { courseMotion } from "./courseMotion";
 import { buildCradles } from "./cradles";
 import RAPIER from "@dimforge/rapier3d-compat";
 import {
@@ -93,7 +93,7 @@ function courseSpecs(course: Course): readonly Spec[] {
 }
 
 export interface BuiltCourseWorld {
-  readonly stepRides: (seconds: number) => void;
+  readonly stepMotion: (seconds: number) => void;
   readonly world: RAPIER.World;
   readonly eventQueue: RAPIER.EventQueue;
   readonly kinematicBodies: ReadonlyMap<string, RAPIER.RigidBody>;
@@ -165,7 +165,7 @@ export function buildCourseWorld(
   }
 
   return {
-    stepRides: rideMotion(course, [...marbleBodies.values()]),
+    stepMotion: courseMotion(course, [...marbleBodies.values()], built.kinematicBodies),
     world: built.world,
     eventQueue: new RAPIER.EventQueue(true),
     kinematicBodies: built.kinematicBodies,

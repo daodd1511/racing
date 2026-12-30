@@ -11,6 +11,7 @@ import { decisiveMarbleTarget, marbleCameraTarget } from "./cameraTarget";
 import { PRESENTATION_PRIORITY, sampleMarble } from "./interpolation";
 import { startingGridCameraTarget } from "./startAssignment";
 
+const MAX_TURN_RATE = THREE.MathUtils.degToRad(120);
 const BROADCAST_FOV = 45;
 const CLOSE_UP_FOV = 58;
 const BROADCAST_TRAIL_CELLS = 12;
@@ -176,6 +177,7 @@ export function DecisiveCamera({
   const favoriteRef = useRef(favorite);
   const modeRef = useRef(mode);
   const startingGridSizeRef = useRef(startingGridSize);
+  const previousRotation = useRef(new THREE.Quaternion());
   const initializedRef = useRef(false);
 
   useFrame((_, frameSeconds) => {
@@ -371,7 +373,8 @@ export function DecisiveCamera({
       }
     }
 
-    if (!initializedRef.current) {
+    const continuous = initializedRef.current;
+    if (!continuous) {
       camera.position.copy(desiredPosition);
       lookAtRef.current.copy(desiredLookAt);
       initializedRef.current = true;
@@ -398,7 +401,12 @@ export function DecisiveCamera({
     } else {
       camera.up.copy(WORLD_UP);
     }
+    previousRotation.current.copy(camera.quaternion);
     camera.lookAt(lookAtRef.current);
+    if (continuous) {
+      const turn = MAX_TURN_RATE * Math.min(deltaSeconds, 1 / 24);
+      camera.quaternion.copy(previousRotation.current.rotateTowards(camera.quaternion, turn));
+    }
   }, PRESENTATION_PRIORITY);
 
   return null;

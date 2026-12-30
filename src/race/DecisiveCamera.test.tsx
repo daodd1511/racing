@@ -147,6 +147,29 @@ describe("DecisiveCamera", () => {
     expect(viewDirection.z).toBeLessThan(-0.25);
   });
 
+  it("limits rotation through a tight turn after a slow frame", () => {
+    const camera = new THREE.PerspectiveCamera();
+    cameraRuntime.camera = camera;
+    const bend = course([
+      [-2, 0, 0],
+      [0, 0, 0],
+      [0, 0, 2],
+    ]);
+    const frameRef = { current: snapshotAt(-1, 0) };
+    render(<DecisiveCamera course={bend} mode="close-up" frameRef={frameRef} />);
+    settleCamera();
+    const start = camera.quaternion.clone();
+    frameRef.current = snapshotAt(0, 0, 1);
+    for (let i = 0; i < 40; i++) {
+      const previous = camera.quaternion.clone();
+      advanceCamera(0.05);
+      expect(previous.angleTo(camera.quaternion)).toBeLessThanOrEqual(
+        THREE.MathUtils.degToRad(5) + 1e-6,
+      );
+    }
+    expect(start.angleTo(camera.quaternion)).toBeGreaterThan(1);
+  });
+
   it("moves behind the Course after its direction turns", () => {
     const southboundCourse = course([
       [0, 2, 0],

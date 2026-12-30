@@ -220,7 +220,13 @@ export function CourseScene({
       return current;
     };
   }, [course, frameRef, transforms]);
-  const rides = useMemo(() => activeRides(course), [course]);
+  const rides = useMemo(
+    () =>
+      activeRides(course).filter(
+        ({ name }) => name === "Ferryman" || name === "Black Ice" || name === "Tornado",
+      ),
+    [course],
+  );
   const { fixed, moving, rims } = useMemo(() => splitVisuals(course), [course]);
 
   return (

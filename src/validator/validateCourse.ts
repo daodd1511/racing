@@ -6,7 +6,6 @@ import {
   assembleCourseFromRoleSelection,
   type CourseAssemblyOptions,
 } from "../course/assembleCourse";
-import { stepCourse } from "../course/stepCourse";
 import type { Course } from "../course/types";
 import type { ColliderSpec } from "../modules/types";
 import { KINEMATIC_FIXED_STEP_SECONDS } from "../modules/kinematics";
@@ -22,7 +21,6 @@ import {
   type RaceProgressState,
 } from "../race/progress";
 import { assignStartPositions } from "../race/startAssignment";
-import { applyStep } from "./applyStep";
 import {
   buildCourseWorld,
   COURSE_SOLVER_SUBSTEPS,
@@ -206,8 +204,7 @@ export function runCourseRaceValidation(
       for (let substep = 1; substep <= COURSE_SOLVER_SUBSTEPS; substep += 1) {
         const elapsedSeconds =
           (step - 1 + substep / COURSE_SOLVER_SUBSTEPS) * KINEMATIC_FIXED_STEP_SECONDS;
-        applyStep(stepCourse(course, elapsedSeconds), built.kinematicBodies);
-        built.stepRides(elapsedSeconds);
+        built.stepMotion(elapsedSeconds);
         built.world.step(built.eventQueue);
         progress = processSensorEvents(
           built,

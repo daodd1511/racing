@@ -53,8 +53,12 @@ export function floor(deck: Deck, ride?: Ride, width = 0.54) {
     for (const s of [-1, 1])
       part(box(0.018, 0.14, 1.28), ink, [(width / 2 + 0.009) * s, -0.021, 1.02]);
     for (let i = -1; i <= 1; i++) {
-      part(box(0.179, 0.085, 0.43), i ? coral : gold, [0, 0, 0], turn(), (t) => ({
-        position: [0.18 * i, -0.0425 - 0.0295 * (1 + Math.sin(6 * t + i * 2)), 0.735],
+      part(box(0.179, 0.085, 0.58), i ? coral : gold, [0, 0, 0], turn(), (t) => ({
+        position: [
+          0.18 * i,
+          -0.0425 - 0.0295 * (1 + Math.tanh(2.2 * Math.sin(5.2 * t + i * 2))),
+          0.81,
+        ],
         rotation: turn(),
       }));
     }
@@ -69,20 +73,39 @@ export function floor(deck: Deck, ride?: Ride, width = 0.54) {
   } else slab(0, 1.8);
 }
 
+function guidedEntry(ride: Ride) {
+  return (
+    ride === "Avalanche" || ride === "Black Ice" || ride === "Trapdoor" || ride === "Escapement"
+  );
+}
+
 export function rig(deck: Deck, ride: Ride) {
   const { part } = deck;
   const paint = (z: number, length: number, color: string) =>
     part(box(0.53, 0.001, length), color, [0, 0.0002, z], turn(), undefined, false);
+  if (guidedEntry(ride)) {
+    for (const side of [-1, 1])
+      for (let i = 0; i < 3; i++) {
+        part(
+          box(0.112, 0.001, 0.017),
+          i === 2 ? gold : ink,
+          [side * 0.187, 0.0004, 0.085 + i * 0.075],
+          turn(side * 0.46),
+          undefined,
+          false,
+        );
+      }
+  }
   switch (ride) {
     case "Escapement":
       for (const [z, rate] of [
-        [0.62, 4.5],
-        [1.16, 3.7],
+        [0.62, 3.5],
+        [1.23, 2.95],
       ]) {
         paint(z, 0.26, ink);
         for (let i = 0; i < 4; i++)
           part(
-            { kind: "cylinder", radius: 0.013, halfHeight: 0.266 },
+            { kind: "cylinder", radius: 0.015, halfHeight: 0.266 },
             i % 2 ? gold : coral,
             [0, 0, 0],
             turn(),
@@ -118,7 +141,7 @@ export function rig(deck: Deck, ride: Ride) {
             return {
               position: [
                 x,
-                0.05 + 0.104 * Math.max(0, (Math.abs(x) - 0.165) / 0.144),
+                0.05 + 0.104 * Math.max(0, (Math.abs(x) - 0.09) / 0.219),
                 z + 0.032 * Math.cos(a),
               ],
               rotation: turn(0, 0, -x / 0.042),
@@ -171,6 +194,7 @@ export function rideStep(ride: Ride, marbles: RAPIER.RigidBody[], anchor?: Modul
   const p = new Vector3(),
     v = new Vector3(),
     out = new Vector3();
+  const guided = guidedEntry(ride);
   const launched = new Set<number>();
   const boarded = new Map<number, { lane: number; offset: number; column: number }>();
   const spin = new Map<number, number>();
@@ -180,11 +204,16 @@ export function rideStep(ride: Ride, marbles: RAPIER.RigidBody[], anchor?: Modul
       p.copy(body.translation()).sub(origin).applyQuaternion(inverse);
       if (Math.abs(p.x) > 0.28 || p.y < -0.08 || p.y > 0.24) return;
       const { x, z } = p;
-      if (z < 0.26 || z > 1.6) return;
+      if (z < 0.035 || z > 1.6) return;
       v.copy(body.linvel()).applyQuaternion(inverse);
       function push(ax: number, az: number) {
         const k = body.mass() * dt;
         body.applyImpulse(out.set(ax * k, 0, az * k).applyQuaternion(rotation), true);
+      }
+      if (guided && z < 0.418 && p.y < 0.065) {
+        const strength = Math.sin((Math.PI * (z - 0.035)) / 0.383);
+        const limit = ride === "Black Ice" ? 0.95 : 1.05;
+        push((-46 * x - 5 * v.x) * strength, -14 * Math.max(0, v.z - limit) * strength);
       }
       if (ride === "Catapult") {
         if (z >= 0.49 && !launched.has(id)) {
@@ -199,9 +228,10 @@ export function rideStep(ride: Ride, marbles: RAPIER.RigidBody[], anchor?: Modul
       if (ride === "Black Ice") {
         for (const s of [-1, 1]) {
           const dz = z - (0.9 + s * 0.29);
-          if (Math.hypot(x, dz) < 0.266) {
+          if (Math.abs(dz) < 0.29) {
             const omega = s * (5 + 3 * Math.sin(t * 5));
-            push(4 * (omega * dz - v.x), -3.5 * omega * x);
+            const drift = 1.5 - 0.15 * Math.abs(omega);
+            push(7 * (omega * dz - v.x) - 19 * x, -4 * omega * x - 10 * Math.max(0, v.z - drift));
           }
         }
       }

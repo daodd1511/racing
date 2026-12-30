@@ -144,48 +144,53 @@ describe("Course collision continuity", () => {
     ).toBeLessThan(0.07);
   });
 
-  it("does not launch a packed field upward at hairpin rail contacts", () => {
-    const seed = 3445150921;
-    const course = assembleCourse(seed);
-    const built = buildCourseWorld(course, assignStartPositions(seed, 15));
-    let maximum:
-      | {
-          readonly elapsedSeconds: number;
-          readonly marbleIndex: number;
-          readonly colliderId: string;
-          readonly yVelocity: number;
-        }
-      | undefined;
+  it.each(["kinematics only", "live race"])(
+    "does not launch a packed field upward at hairpin rail contacts (%s)",
+    (mode) => {
+      const seed = 3445150921;
+      const course = assembleCourse(seed);
+      const built = buildCourseWorld(course, assignStartPositions(seed, 15));
+      let maximum:
+        | {
+            readonly elapsedSeconds: number;
+            readonly marbleIndex: number;
+            readonly colliderId: string;
+            readonly yVelocity: number;
+          }
+        | undefined;
 
-    for (let step = 1; step <= 35 * 60; step += 1) {
-      const elapsedSeconds = step / 60;
-      applyStep(stepCourse(course, elapsedSeconds), built.kinematicBodies);
-      built.world.step(built.eventQueue);
-      built.eventQueue.drainContactForceEvents((event) => {
-        const handles = [event.collider1(), event.collider2()];
-        const marbleHandle = handles.find((handle) =>
-          built.marbleIndicesByColliderHandle.has(handle),
-        );
-        const courseHandle = handles.find(
-          (handle) => !built.marbleIndicesByColliderHandle.has(handle),
-        );
-        if (marbleHandle === undefined || courseHandle === undefined) return;
-        const colliderId = built.colliderIdsByHandle.get(courseHandle);
-        if (!colliderId?.startsWith("connector-")) return;
-        const marbleIndex = built.marbleIndicesByColliderHandle.get(marbleHandle)!;
-        const yVelocity = built.marbleBodies.get(marbleIndex)!.linvel().y;
-        if (maximum === undefined || yVelocity > maximum.yVelocity) {
-          maximum = { elapsedSeconds, marbleIndex, colliderId, yVelocity };
-        }
-      });
-      built.eventQueue.drainCollisionEvents(() => {});
-    }
+      for (let step = 1; step <= 35 * 60; step += 1) {
+        const elapsedSeconds = step / 60;
+        if (mode === "live race") built.stepMotion(elapsedSeconds);
+        else applyStep(stepCourse(course, elapsedSeconds), built.kinematicBodies);
+        built.world.step(built.eventQueue);
+        built.eventQueue.drainContactForceEvents((event) => {
+          const handles = [event.collider1(), event.collider2()];
+          const marbleHandle = handles.find((handle) =>
+            built.marbleIndicesByColliderHandle.has(handle),
+          );
+          const courseHandle = handles.find(
+            (handle) => !built.marbleIndicesByColliderHandle.has(handle),
+          );
+          if (marbleHandle === undefined || courseHandle === undefined) return;
+          const colliderId = built.colliderIdsByHandle.get(courseHandle);
+          if (!colliderId?.startsWith("connector-")) return;
+          const marbleIndex = built.marbleIndicesByColliderHandle.get(marbleHandle)!;
+          const yVelocity = built.marbleBodies.get(marbleIndex)!.linvel().y;
+          if (maximum === undefined || yVelocity > maximum.yVelocity) {
+            maximum = { elapsedSeconds, marbleIndex, colliderId, yVelocity };
+          }
+        });
+        built.eventQueue.drainCollisionEvents(() => {});
+      }
 
-    built.eventQueue.free();
-    built.world.free();
-    expect(maximum).toBeDefined();
-    expect(maximum!.yVelocity, JSON.stringify(maximum, null, 2)).toBeLessThan(0.08);
-  }, 30_000);
+      built.eventQueue.free();
+      built.world.free();
+      expect(maximum).toBeDefined();
+      expect(maximum!.yVelocity, JSON.stringify(maximum, null, 2)).toBeLessThan(0.08);
+    },
+    30_000,
+  );
 });
 
 it("keeps fast Whirlpool entries below the rails across blade phases", () => {

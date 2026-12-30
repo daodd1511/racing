@@ -39,17 +39,24 @@ function motionPlanFor(course: Course): CourseMotionPlan {
   return plan;
 }
 
-export function stepCourse(course: Course, tSeconds: number): readonly KinematicTransform[] {
+export function stepCourse(
+  course: Course,
+  tSeconds: number,
+  near?: (spec: Spec) => boolean,
+): readonly KinematicTransform[] {
   if (!Number.isFinite(tSeconds)) {
     throw new Error("Course step time must be finite");
   }
 
-  const transforms: KinematicTransform[] = [...stepStartGate(course.start, tSeconds)];
+  const transforms: KinematicTransform[] =
+    near && !near(course.start) ? [] : [...stepStartGate(course.start, tSeconds)];
   const plan = motionPlanFor(course);
   for (const module of plan.modules) {
+    if (near && !near(module.spec)) continue;
     transforms.push(...module.step(module.spec, tSeconds));
   }
   for (const connector of plan.connectors) {
+    if (near && !near(connector)) continue;
     transforms.push(...stepRotatingSpec(connector, tSeconds));
   }
   return transforms;

@@ -4,8 +4,6 @@ import { Quaternion as ThreeQuaternion, Vector3 as ThreeVector3 } from "three";
 import type { Course } from "../course/types";
 import { RAIL_HEIGHT } from "../modules/geometry/channel";
 import type { ColliderSpec, RecoveryBox } from "../modules/types";
-import { stepCourse } from "../course/stepCourse";
-import { applyStep } from "../validator/applyStep";
 import { buildCourseWorld, type BuiltCourseWorld } from "../validator/buildCourseWorld";
 import type { RaceContactEvent, RaceOutcome, RaceRequest, RaceSnapshot } from "./liveTypes";
 import {
@@ -281,8 +279,7 @@ export class CourseRaceRuntime {
       });
     }
 
-    applyStep(stepCourse(this.#course, elapsedSeconds), this.#built.kinematicBodies);
-    this.#built.stepRides(elapsedSeconds);
+    this.#built.stepMotion(elapsedSeconds);
     this.#built.world.step(this.#built.eventQueue);
     const observations = this.#recoverOffTrackMarbles();
     const recoveredMarbleIndices = new Set<number>();
